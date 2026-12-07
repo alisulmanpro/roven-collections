@@ -12,11 +12,13 @@ This repo holds the frontend. The backend comes next.
 
 ## Getting started
 
+This project uses **pnpm** (version pinned in `package.json`). Enable it once with `corepack enable`.
+
 ```bash
-npm install
-npm run dev        # http://localhost:3000
-npm run build      # production build
-npm run lint
+pnpm install
+pnpm dev           # http://localhost:3000
+pnpm build         # production build
+pnpm lint
 ```
 
 ## Settings
@@ -44,14 +46,14 @@ public/brand/     logo mark
 The site runs on Cloudflare Workers through the OpenNext adapter (`@opennextjs/cloudflare`).
 
 ```bash
-npm run preview    # build and run locally in the Workers runtime
-npm run deploy     # build and deploy (needs `npx wrangler login` once)
+pnpm preview       # build and run locally in the Workers runtime
+pnpm run deploy    # build and deploy (needs `pnpm exec wrangler login` once)
 ```
 
 With Cloudflare Workers Builds (Git connected):
 
-- Build command: `npx opennextjs-cloudflare build`
-- Deploy command: `npx opennextjs-cloudflare deploy`
+- Build command: `pnpm exec opennextjs-cloudflare build` (not `pnpm build`, which only runs `next build`)
+- Deploy command: `npx wrangler deploy`
 
 Then add the domain in the Worker under Settings, Domains & Routes, Custom Domain. Config lives in `wrangler.jsonc` and `open-next.config.ts`.
 

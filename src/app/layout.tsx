@@ -30,7 +30,7 @@ export const viewport: Viewport = {
   themeColor: "#0a0a0a",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${barlow.variable} ${instrument.variable} ${inter.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
