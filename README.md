@@ -39,6 +39,22 @@ src/
 public/brand/     logo mark
 ```
 
+## Deploy (Cloudflare Workers)
+
+The site runs on Cloudflare Workers through the OpenNext adapter (`@opennextjs/cloudflare`).
+
+```bash
+npm run preview    # build and run locally in the Workers runtime
+npm run deploy     # build and deploy (needs `npx wrangler login` once)
+```
+
+With Cloudflare Workers Builds (Git connected):
+
+- Build command: `npx opennextjs-cloudflare build`
+- Deploy command: `npx opennextjs-cloudflare deploy`
+
+Then add the domain in the Worker under Settings, Domains & Routes, Custom Domain. Config lives in `wrangler.jsonc` and `open-next.config.ts`.
+
 ## Notes
 
 - Brand colours and fonts live in `src/app/globals.css` (`@theme`). Fonts: Barlow Condensed, Instrument Serif, Inter.
