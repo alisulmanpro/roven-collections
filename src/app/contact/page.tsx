@@ -15,8 +15,8 @@ export default function Contact() {
       <section>
         <h2>Chat on WhatsApp</h2>
         <p>Ask about a watch, check an order or tell us about a problem. Tap the button and WhatsApp opens with a message ready to send.</p>
-        <a href={generalChatLink} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-3 bg-ink px-6 py-4 font-display text-xl font-bold tracking-[.14em] !text-gold !no-underline transition hover:-translate-y-0.5 hover:bg-gold hover:!text-ink">
-          <WhatsAppIcon size={24} /> CHAT ON WHATSAPP
+        <a href={generalChatLink} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-3 rounded-lg bg-ink px-6 py-3.5 text-sm font-semibold !text-gold !no-underline transition hover:-translate-y-0.5 hover:bg-gold hover:!text-ink">
+          <WhatsAppIcon size={24} /> Chat on WhatsApp
         </a>
       </section>
       <section><h2>Placing an order</h2><p>Use the order form on any product page. After you submit, we call or message you to confirm before we dispatch.</p></section>

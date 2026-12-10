@@ -30,7 +30,7 @@ export default function Home() {
       <TrustCards />
       <CategoryGrid />
 
-      <section id="featured" aria-label="Featured picks" className="mx-auto max-w-[1280px] scroll-mt-6 px-6 pt-24 sm:px-10">
+      <section id="featured" aria-label="Featured picks" className="mx-auto max-w-[1280px] scroll-mt-20 px-6 pt-24 sm:px-10">
         <FeaturedHeading />
         <Suspense fallback={<div className="mt-9"><FeaturedSkeleton /></div>}>
           <FeaturedList />
@@ -39,8 +39,8 @@ export default function Home() {
 
       <PromoBanner />
 
-      <section id="all" aria-label="All products" className="mx-auto max-w-[1280px] scroll-mt-6 px-6 pt-24 sm:px-10">
-        <SectionHeading eyebrow="THE CATALOGUE" first="All" accent="products" />
+      <section id="all" aria-label="All products" className="mx-auto max-w-[1280px] scroll-mt-20 px-6 pt-24 sm:px-10">
+        <SectionHeading first="All products" />
         <div className="mt-9">
           <Suspense fallback={<ProductGridSkeleton />}>
             <ProductGrid />
