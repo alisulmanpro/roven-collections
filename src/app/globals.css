@@ -3,115 +3,85 @@
 @theme inline {
   --color-ink: #0a0a0a;
   --color-cream: #f4f1ea;
+  --color-paper: #faf8f3;
+  --color-line: #e6dfd0;
   --color-gold: #d9b36c;
+  --color-goldd: #8a6a2c;
   --color-skin: #e8cbb0;
+  --color-sand: #f4ead8;
   --color-bronze: #6b4a14;
   --color-umber: #1a1410;
-  --color-mute: #a39f95;
-  --color-soft: #b5b0a5;
+  --color-mute: #6d675c;
   --font-sans: var(--font-inter);
   --font-display: var(--font-barlow);
   --font-serif: var(--font-instrument);
 }
 
-html {
-  scroll-behavior: smooth;
+html { scroll-behavior: smooth; }
+body { background: var(--color-paper); color: var(--color-umber); font-family: var(--font-sans), system-ui, sans-serif; overflow-x: hidden; }
+@layer base {
+  a { color: inherit; text-decoration: none; }
 }
 
-body {
-  background: var(--color-ink);
-  color: var(--color-cream);
-  font-family: var(--font-sans), system-ui, sans-serif;
-}
-
-/* ---------- Watch illustration colours (set per instance via CSS vars) ---------- */
+/* Watch drawing colours (set per instance with CSS variables) */
 .wa { fill: var(--acc); }
 .wd { fill: var(--dial); }
 .wi { fill: var(--ink); }
 .wk { stroke: var(--ink); }
 .wk2 { stroke: var(--acc); }
 .wal { stroke: var(--acc); fill: none; }
+.ol2 { color: transparent; -webkit-text-stroke: 1.5px rgba(244, 241, 234, 0.18); }
 
-/* ---------- Outlined text ---------- */
-.ol { color: transparent; -webkit-text-stroke: 1.5px var(--color-gold); }
-.ol2 { color: transparent; -webkit-text-stroke: 1.5px rgba(244, 241, 234, 0.22); }
-
-/* ---------- Keyframes ---------- */
-@keyframes lineIn { from { opacity: 0; transform: translateY(56px); } to { opacity: 1; transform: none; } }
-@keyframes rise { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
-@keyframes watchIn { from { opacity: 0; transform: rotate(-42deg) scale(0.82); } to { opacity: 1; transform: rotate(-12deg) scale(1); } }
-@keyframes floaty { 0%, 100% { transform: rotate(-12deg) translateY(0); } 50% { transform: rotate(-9deg) translateY(-16px); } }
-@keyframes floaty2 { 0%, 100% { transform: rotate(-8deg) translateY(0); } 50% { transform: rotate(-5deg) translateY(-14px); } }
-@keyframes spin { to { transform: rotate(360deg); } }
+/* Keyframes */
 @keyframes sweep { from { transform: rotate(150deg); } to { transform: rotate(510deg); } }
-@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@keyframes drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(18px); } }
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes mq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(.92) rotate(-24deg); } to { opacity: 1; transform: scale(1) rotate(-10deg); } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(217,179,108,.55); } 100% { box-shadow: 0 0 0 18px rgba(217,179,108,0); } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-/* ---------- Load-in (hero) ---------- */
-.ld { animation: lineIn 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.d1 { animation-delay: 0.1s; }
-.d2 { animation-delay: 0.25s; }
-.d3 { animation-delay: 0.4s; }
-.d4 { animation-delay: 0.6s; }
-.d5 { animation-delay: 0.8s; }
-
-.hw { animation: watchIn 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both, floaty 7s ease-in-out 1.7s infinite; }
-.hw2 { animation: floaty2 8s ease-in-out infinite; }
-.ring { animation: spin 80s linear infinite; }
-.ring2 { animation: spin 140s linear infinite reverse; }
-.big01 { animation: drift 9s ease-in-out infinite; }
 .sec { animation: sweep 60s linear infinite; transform-box: view-box; transform-origin: 200px 280px; }
+.fl { animation: floaty 6s ease-in-out infinite; }
+.spin-slow { animation: spin 90s linear infinite; }
+.mq { display: inline-flex; width: max-content; animation: mq 28s linear infinite; }
+.pop { animation: pop .7s cubic-bezier(.2, .8, .2, 1) both; }
+.wa-pulse { animation: pulse-ring 2.4s ease-out infinite; }
 
-/* ---------- Marquee ---------- */
-.mq { display: inline-flex; width: max-content; animation: marquee 30s linear infinite; }
-.mqw:hover .mq { animation-play-state: paused; }
+/* Carousel */
+.sl { opacity: 0; pointer-events: none; transition: opacity .9s ease; }
+.sl.on { opacity: 1; pointer-events: auto; }
+.sl .t { opacity: 0; transform: translateY(34px); transition: opacity .8s ease, transform .9s cubic-bezier(.2, .8, .2, 1); }
+.sl.on .t { opacity: 1; transform: none; }
+.sl.on .t1 { transition-delay: .2s; } .sl.on .t2 { transition-delay: .35s; }
+.sl.on .t3 { transition-delay: .5s; } .sl.on .t4 { transition-delay: .65s; }
+.sl .sw { opacity: 0; transform: rotate(-34deg) scale(.82); transition: opacity 1s ease .2s, transform 1.4s cubic-bezier(.2, .8, .2, 1) .2s; }
+.sl.on .sw { opacity: 1; transform: rotate(-12deg) scale(1); }
 
-/* ---------- Hover / interaction ---------- */
-.nl { position: relative; padding-bottom: 6px; }
-.nl::after {
-  content: "";
-  position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px;
-  background: var(--color-bronze);
-  transform: scaleX(0); transform-origin: left;
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+/* Nav underline */
+.nl { position: relative; padding-bottom: 5px; }
+.nl::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: var(--color-goldd); transform: scaleX(0); transform-origin: left; transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.nl:hover::after, .nl[aria-current="page"]::after { transform: scaleX(1); }
+
+/* Scroll reveal. Content is visible without JavaScript; the observer adds .rv-init to elements below the fold. */
+.rv-init { opacity: 0; transform: translateY(38px); transition: opacity .8s ease var(--d, 0s), transform .9s cubic-bezier(.2, .8, .2, 1) var(--d, 0s); }
+.rv-init.rv-in { opacity: 1; transform: none; }
+
+/* Scroll progress bar (CSS only, where supported) */
+.scroll-progress { position: fixed; left: 0; top: 0; height: 3px; width: 100%; background: var(--color-gold); transform: scaleX(0); transform-origin: left; z-index: 60; }
+@supports (animation-timeline: scroll()) {
+  .scroll-progress { animation: grow linear both; animation-timeline: scroll(root); }
 }
-.nl:hover::after { transform: scaleX(1); }
 
-.btn { transition: background 0.35s, color 0.35s, transform 0.35s; }
-.btn svg { transition: transform 0.35s; }
-.btn:hover svg { transform: translate(5px, -5px); }
-.btn:hover { transform: translateY(-3px); }
-.btn-gold:hover { background: var(--color-cream); color: var(--color-ink); }
-.btn-dark:hover { background: var(--color-bronze); color: var(--color-cream); }
-
-.card { transition: background 0.5s; }
-.card:hover { background: #ebe5d8; }
-.wsv { transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.card:hover .wsv { transform: rotate(0deg) scale(1.1) !important; }
-
-.cta { transition: padding 0.35s, color 0.35s; }
-.cta svg { transition: transform 0.35s; }
-.cta:hover { padding-left: 10px; color: var(--color-bronze); }
-.cta:hover svg { transform: translate(4px, -4px); }
-
-.step { transition: padding-left 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.45s; }
-.step:hover { padding-left: 20px; background: rgba(232, 203, 176, 0.05); }
-
-.ln { transition: color 0.3s; }
-.ln:hover { color: var(--color-gold); }
-
-/* ---------- Scroll reveal (progressive: only where supported) ---------- */
-@supports (animation-timeline: view()) {
-  .rv {
-    animation: rise linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 40%;
-  }
-}
+/* Skeletons */
+.skel { background: linear-gradient(100deg, #eee7d8 30%, #f8f3e8 50%, #eee7d8 70%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
+.skel-dark { background: linear-gradient(100deg, #1c1c1c 30%, #2a2a2a 50%, #1c1c1c 70%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation: none !important;
-    transition: none !important;
-  }
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .rv-init { opacity: 1; transform: none; }
+  .sl .t, .sl.on .t { opacity: 1; transform: none; }
+  .sl .sw { opacity: 1; }
 }

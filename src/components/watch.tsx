@@ -1,17 +1,16 @@
 import type { CSSProperties } from "react";
+import type { WatchLook } from "@/lib/schemas";
 
 type WatchProps = {
-  accent: string;
-  dial: string;
-  ink: string;
+  look: WatchLook;
   label: string;
   className?: string;
   style?: CSSProperties;
 };
 
 /** Roven GMT watch drawing. Colours come from CSS variables so one drawing serves every style. */
-export function Watch({ accent, dial, ink, label, className, style }: WatchProps) {
-  const vars = { "--acc": accent, "--dial": dial, "--ink": ink, ...style } as CSSProperties;
+export function Watch({ look, label, className, style }: WatchProps) {
+  const vars = { "--acc": look.accent, "--dial": look.dial, "--ink": look.ink, ...style } as CSSProperties;
   return (
     <svg role="img" aria-label={label} viewBox="0 0 400 560" className={className} style={vars}>
       <path d="M140 0H260L254 152H146Z" fill="#171717" />

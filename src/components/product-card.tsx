@@ -1,48 +1,24 @@
-import { formatPrice } from "@/lib/products";
+import Link from "next/link";
 import type { Product } from "@/lib/schemas";
-import { productOrderLink } from "@/lib/whatsapp";
-import { ArrowUpRight } from "./icons";
-import { Watch } from "./watch";
+import { formatPrice } from "@/lib/products";
+import { ProductImage } from "./product-image";
 
-export function ProductCard({ product }: { product: Product }) {
-  const { look } = product;
+const stage = ["#f4ead8", "#e8cbb0", "#ece6d8", "#0a0a0a"];
+
+export function ProductCard({ product, index = 0, priority = false }: { product: Product; index?: number; priority?: boolean }) {
+  const href = `/products/${product.id}`;
   return (
-    <article className="card rv flex flex-col gap-[18px] border-r border-b border-ink/[.18] px-6 pt-6 pb-7">
-      <div className="flex justify-between text-[11px] font-medium tracking-[.24em] text-[#4a463f]">
-        <span>No. {product.no}</span>
-        <span className="text-[#7a5a22]">{product.tag}</span>
+    <article data-reveal style={{ "--d": `${(index % 4) * 0.07}s` } as React.CSSProperties} className="group flex flex-col border border-line bg-white">
+      <Link href={href} aria-label={`${product.name}, ${formatPrice(product.price)}`} className="relative block h-[280px] overflow-hidden" style={{ background: stage[index % stage.length] }}>
+        {product.tag && <span className={`absolute top-3.5 left-3.5 z-10 px-2.5 py-1.5 text-[10px] font-bold tracking-[.2em] ${product.tag === "BESTSELLER" ? "bg-ink text-gold" : "bg-gold text-ink"}`}>{product.tag}</span>}
+        <ProductImage product={product} priority={priority} />
+      </Link>
+      <div className="flex flex-1 flex-col gap-1.5 px-5 pt-4 pb-5">
+        <h3 className="font-display text-2xl font-bold tracking-[.08em]"><Link href={href}>{product.name}</Link></h3>
+        <p className="text-sm text-mute">{product.kind}</p>
+        <p className="text-sm font-semibold">{formatPrice(product.price)}</p>
+        <Link href={href} className="mt-3.5 flex items-center justify-center border border-ink py-3 text-xs font-bold tracking-[.2em] transition-all duration-300 hover:-translate-y-0.5 hover:bg-ink hover:text-paper">ORDER NOW</Link>
       </div>
-
-      <div className="flex h-[280px] items-center justify-center">
-        <Watch
-          label={`${product.name} watch`}
-          accent={look.accent}
-          dial={look.dial}
-          ink={look.ink}
-          className="wsv h-[252px] w-[180px]"
-          style={{ transform: `rotate(${look.rotate}deg)` }}
-        />
-      </div>
-
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <div className="font-display text-[28px] leading-none font-bold tracking-[.06em]">{product.name}</div>
-          <div className="mt-1 font-serif text-lg text-[#4a463f] italic">{product.kind}</div>
-        </div>
-        <div className="text-right font-display">
-          <div className="text-[26px] leading-none font-bold">{formatPrice(product.price)}</div>
-          {product.wasPrice !== null && (
-            <div className="text-base text-[#6b665c] line-through">{formatPrice(product.wasPrice)}</div>
-          )}
-        </div>
-      </div>
-
-      <a
-        href={productOrderLink(product)}
-        className="cta flex items-center justify-between border-t border-ink pt-3.5 text-xs font-semibold tracking-[.2em]"
-      >
-        ORDER ON WHATSAPP <ArrowUpRight size={16} />
-      </a>
     </article>
   );
 }

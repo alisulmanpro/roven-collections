@@ -1,0 +1,91 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/json-ld";
+import { ProductOrder } from "@/components/product-order";
+import { siteConfig } from "@/lib/config";
+import { allProductIds, formatPrice, getProduct } from "@/lib/products";
+import { productQuestionLink } from "@/lib/whatsapp";
+
+type Props = { params: Promise<{ slug: string }> };
+
+/** Every product page is built ahead of time (static), so it loads instantly. */
+export async function generateStaticParams() {
+  return allProductIds().map((slug) => ({ slug }));
+}
+
+export const dynamicParams = false;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+  if (!product) return {};
+  const description = `${product.name} by Roven Collection. ${product.kind}. ${formatPrice(product.price)}. Cash on delivery across Pakistan.`;
+  return {
+    title: product.name,
+    description,
+    alternates: { canonical: `/products/${product.id}` },
+    openGraph: { type: "website", title: `${product.name} | Roven Collection`, description, url: `/products/${product.id}` },
+  };
+}
+
+export default async function ProductPage({ params }: Props) {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+  if (!product) notFound();
+
+  const specs = [
+    ["Brand", "Roven Collection"],
+    ["Model", `${product.name} (No. ${product.no})`],
+    ["Style", product.kind],
+    ["Payment", "Cash on delivery"],
+    ["Delivery", "All across Pakistan"],
+    ["Order confirmation", "By call or message before dispatch"],
+  ];
+
+  return (
+    <div className="mx-auto max-w-[1280px] px-6 pt-7 sm:px-10">
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: product.name,
+        description: `${product.name} watch. ${product.kind}.`,
+        sku: product.id,
+        brand: { "@type": "Brand", name: siteConfig.name },
+        ...(product.price !== null && {
+          offers: {
+            "@type": "Offer",
+            url: `${siteConfig.url}/products/${product.id}`,
+            priceCurrency: "PKR",
+            price: product.price,
+            availability: "https://schema.org/InStock",
+            itemCondition: "https://schema.org/NewCondition",
+          },
+        }),
+      }} />
+      <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2.5 text-[13px] text-[#8a8478]">
+        <Link className="nl" href="/">Home</Link>/<Link className="nl" href="/products">All products</Link>/<span className="text-umber">{product.name}</span>
+      </nav>
+
+      <ProductOrder product={product} questionLink={productQuestionLink(product.name)} />
+
+      <section className="mt-20 flex flex-wrap gap-10">
+        <div data-reveal className="min-w-0 flex-[2_1_520px]">
+          <h2 className="font-display text-5xl font-bold uppercase">Product <span className="font-serif font-normal normal-case italic text-goldd">details</span></h2>
+          <table className="mt-5 w-full border-collapse text-sm">
+            <tbody>
+              {specs.map(([k, v]) => (
+                <tr key={k} className="border-t border-line"><th scope="row" className="w-2/5 py-3.5 text-left font-semibold tracking-[.06em] text-[#8a8478]">{k}</th><td className="py-3.5">{v}</td></tr>
+              ))}
+              <tr className="border-t border-line"><td colSpan={2} /></tr>
+            </tbody>
+          </table>
+        </div>
+        <div data-reveal className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
+          <div className="border border-line bg-white p-6"><h3 className="font-display text-2xl font-bold tracking-[.1em]">HOW ORDERING WORKS</h3><p className="mt-2.5 text-sm leading-7 text-mute">Fill in the order form. We call or message you to confirm. Your watch is delivered and you pay cash on arrival.</p></div>
+          <div className="bg-ink p-6 text-cream"><h3 className="font-display text-2xl font-bold tracking-[.1em] text-gold">GOOD TO KNOW</h3><p className="mt-2.5 text-sm leading-7 text-[#c9c4b8]">Colours and strap details are confirmed when we contact you. See our <Link href="/delivery-and-returns" className="underline">delivery and returns</Link> page.</p></div>
+        </div>
+      </section>
+    </div>
+  );
+}
