@@ -20,7 +20,7 @@ const legal = [
 function Col({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   return (
     <div className="flex flex-col gap-3 text-sm text-[#c9c4b8]">
-      <div className="mb-1.5 text-xs font-semibold tracking-[.3em] text-gold">{title}</div>
+      <div className="mb-1.5 text-sm font-semibold text-gold">{title}</div>
       {links.map((l) => (
         <Link key={l.href} href={l.href} className="transition-all duration-300 hover:pl-1.5 hover:text-gold">{l.label}</Link>
       ))}
@@ -30,7 +30,7 @@ function Col({ title, links }: { title: string; links: { href: string; label: st
 
 export function SiteFooter() {
   return (
-    <footer className="relative mt-24 overflow-hidden bg-ink text-cream">
+    <footer className="relative mt-24 overflow-hidden rounded-t-3xl bg-ink text-cream">
       <div className="relative z-10 mx-auto max-w-[1280px] px-6 pt-16 pb-8 sm:px-10">
         <div className="flex flex-wrap justify-between gap-12">
           <div className="max-w-[380px] flex-[1_1_300px]">
@@ -38,20 +38,19 @@ export function SiteFooter() {
             <div className="mt-2 font-display text-[13px] font-bold tracking-[.5em] text-gold">COLLECTION</div>
             <p className="mt-5 text-sm leading-7 text-[#a39f95]">Watches for every wrist. Order online and pay cash on delivery anywhere in Pakistan. We confirm every order by call or message.</p>
           </div>
-          <Col title="SHOP" links={shop} />
-          <Col title="HELP" links={help} />
-          <Col title="LEGAL" links={legal} />
+          <Col title="Shop" links={shop} />
+          <Col title="Help" links={help} />
+          <Col title="Legal" links={legal} />
           <div className="flex flex-col gap-3">
-            <div className="mb-1.5 text-xs font-semibold tracking-[.3em] text-gold">CHAT WITH US</div>
-            <a href={generalChatLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 bg-gold px-5 py-3.5 font-display text-xl font-bold tracking-[.12em] text-ink transition hover:-translate-y-0.5 hover:bg-cream">
-              <WhatsAppIcon size={22} /> WHATSAPP
+            <div className="mb-1.5 text-sm font-semibold text-gold">Chat with us</div>
+            <a href={generalChatLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 rounded-lg bg-gold px-5 py-3 text-sm font-semibold text-ink transition hover:-translate-y-0.5 hover:bg-cream">
+              <WhatsAppIcon size={20} /> Chat on WhatsApp
             </a>
           </div>
         </div>
-        <div className="ol2 mt-14 font-display text-[clamp(90px,19vw,260px)] leading-[.8] font-extrabold tracking-[.05em] whitespace-nowrap" aria-hidden="true">ROVEN</div>
-        <div className="mt-6 flex flex-wrap justify-between gap-2.5 border-t border-cream/10 pt-5 text-xs text-[#7d786d]">
+        <div className="mt-12 flex flex-wrap justify-between gap-2.5 border-t border-cream/10 pt-5 text-xs text-[#7d786d]">
           <span>&copy; {new Date().getFullYear()} Roven Collection. All rights reserved.</span>
-          <span>EST. PUNJAB &middot; PAKISTAN</span>
+          <span>Punjab, Pakistan</span>
         </div>
       </div>
     </footer>
