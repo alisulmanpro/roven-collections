@@ -1,0 +1,16 @@
+{
+  "node": {
+    "60e8bfb63dc8e1e69fb6b4650f7ac105b42ff55164": {
+      "workers": {
+        "app/products/[slug]/page": {
+          "moduleId": 15379,
+          "async": false
+        }
+      },
+      "filename": "src/app/actions/order.ts",
+      "exportedName": "placeOrder"
+    }
+  },
+  "edge": {},
+  "encryptionKey": "X1zN3Kpm5qSZwof5xooC23gdmdhGASjTHh92oeXPc4I="
+}

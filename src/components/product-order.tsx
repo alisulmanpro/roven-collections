@@ -1,14 +1,24 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, WhatsAppIcon } from "./icons";
 import { Watch } from "./watch";
-import { placeOrder, type OrderState } from "@/app/actions/order";
 import { colourways, formatPrice } from "@/lib/products";
-import type { Product } from "@/lib/schemas";
+import { orderSchema, type Product } from "@/lib/schemas";
 
+type OrderState = {
+  status: "idle" | "sending" | "success" | "error";
+  message?: string;
+  errors?: Partial<Record<string, string>>;
+};
 const initial: OrderState = { status: "idle" };
+
+function issuesToErrors(issues: { path: PropertyKey[]; message: string }[]) {
+  const errors: Record<string, string> = {};
+  for (const issue of issues) errors[String(issue.path[0] ?? "form")] ??= issue.message;
+  return errors;
+}
 const rots = [-10, 6, -22, 12];
 
 function Field({ label, name, error, children }: { label: string; name: string; error?: string; children: React.ReactNode }) {
@@ -26,7 +36,27 @@ const input = "rounded-lg border border-[#d9d0bd] bg-white px-3.5 py-3 text-[15p
 export function ProductOrder({ product, questionLink }: { product: Product; questionLink: string }) {
   const [c, setC] = useState(0);
   const [qty, setQty] = useState(1);
-  const [state, action, pending] = useActionState(placeOrder, initial);
+  const [state, setState] = useState<OrderState>(initial);
+  const pending = state.status === "sending";
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.currentTarget));
+    const parsed = orderSchema.safeParse(data);
+    if (!parsed.success) {
+      setState({ status: "error", message: "Please check the highlighted fields.", errors: issuesToErrors(parsed.error.issues) });
+      return;
+    }
+    setState({ status: "sending" });
+    try {
+      const res = await fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; errors?: Record<string, string>; message?: string };
+      if (res.ok && body.ok) setState({ status: "success" });
+      else setState({ status: "error", message: body.message ?? "Please check the highlighted fields.", errors: body.errors });
+    } catch {
+      setState({ status: "error", message: "Could not send your order. Check your internet and try again." });
+    }
+  }
   const cur = colourways[c];
   const err = state.errors ?? {};
 
@@ -77,7 +107,7 @@ export function ProductOrder({ product, questionLink }: { product: Product; ques
             <Link href="/products" className="mt-5 inline-block rounded-lg border border-gold px-5 py-3 text-sm font-semibold text-gold transition hover:bg-gold hover:text-ink">Continue shopping</Link>
           </div>
         ) : (
-          <form action={action} className="mt-7 flex flex-col gap-3.5 rounded-2xl bg-card p-6 sm:p-7" noValidate>
+          <form onSubmit={onSubmit} className="mt-7 flex flex-col gap-3.5 rounded-2xl bg-card p-6 sm:p-7" noValidate>
             <h2 className="font-serif text-3xl">Place your order</h2>
             <input type="hidden" name="productId" value={product.id} />
             <input type="hidden" name="colour" value={cur.name} />

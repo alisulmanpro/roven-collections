@@ -37,25 +37,26 @@ src/
     config.ts     site settings and env check
     schemas.ts    Zod schemas for products and filters
     products.ts   catalogue data and helpers (replace with the backend later)
-    whatsapp.ts   wa.me links with ready-typed order messages
+    whatsapp.ts   wa.me links (number is never shown on screen)
 public/brand/     logo mark
 ```
 
-## Deploy (Cloudflare Workers)
+## Deploy (Cloudflare Workers, static site)
 
-The site runs on Cloudflare Workers through the OpenNext adapter (`@opennextjs/cloudflare`).
+The site is fully static: `next build` writes plain files to `out/` and Cloudflare serves them directly (no per-page server code, so no Worker CPU limit errors on the free plan). Only `/api/*` runs a tiny Worker (`worker/index.ts`), which receives orders.
 
 ```bash
-pnpm preview       # build and run locally in the Workers runtime
+pnpm build         # static files in out/
+pnpm preview       # build and run locally with wrangler (pages and /api/order)
 pnpm run deploy    # build and deploy (needs `pnpm exec wrangler login` once)
 ```
 
 With Cloudflare Workers Builds (Git connected):
 
-- Build command: `pnpm exec opennextjs-cloudflare build` (not `pnpm build`, which only runs `next build`)
+- Build command: `pnpm run build`
 - Deploy command: `npx wrangler deploy`
 
-Then add the domain in the Worker under Settings, Domains & Routes, Custom Domain. Config lives in `wrangler.jsonc` and `open-next.config.ts`.
+Then add the domain in the Worker under Settings, Domains & Routes, Custom Domain. Config lives in `wrangler.jsonc`.
 
 ## Notes
 

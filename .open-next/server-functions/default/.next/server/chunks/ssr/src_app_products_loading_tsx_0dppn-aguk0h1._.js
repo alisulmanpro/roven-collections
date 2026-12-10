@@ -1,0 +1,3 @@
+module.exports=[40647,a=>{"use strict";var b=a.i(14493),c=a.i(85563);a.s(["default",0,function(){return(0,b.jsxs)("div",{className:"mx-auto max-w-[1280px] px-6 py-14 sm:px-10",children:[(0,b.jsx)("div",{className:"skel h-4 w-40"}),(0,b.jsx)("div",{className:"skel mt-6 h-16 w-2/3"}),(0,b.jsx)("div",{className:"mt-10",children:(0,b.jsx)(c.R,{})})]})}])},18487,function(a){a.n(a.i(40647))}];
+
+//# sourceMappingURL=src_app_products_loading_tsx_0dppn-aguk0h1._.js.map
