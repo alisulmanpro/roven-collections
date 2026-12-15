@@ -1,0 +1,59 @@
+/**
+ * Puts the starter catalogue in the database, only when it is empty.
+ * Safe to run on every build.
+ */
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../src/generated/prisma/client";
+import { appUrl, pgConnectionString, pgSsl } from "../src/lib/db-url";
+import { colourways, getProducts } from "../src/lib/products";
+
+async function main() {
+  const url = appUrl();
+  if (!url) {
+    console.log("[seed] no database URL, skipping");
+    return;
+  }
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: pgConnectionString(url), ssl: pgSsl(url) }),
+  });
+  try {
+    if ((await prisma.product.count()) > 0) {
+      console.log("[seed] products already exist, skipping");
+      return;
+    }
+    const products = await getProducts();
+    for (const [i, p] of products.entries()) {
+      await prisma.product.create({
+        data: {
+          slug: p.id,
+          no: p.no,
+          name: p.name,
+          kind: p.kind,
+          gender: p.gender,
+          price: p.price,
+          tag: p.tag ?? null,
+          look: p.look,
+          colours: {
+            create: colourways.map((c, n) => ({ name: c.name, hex: c.dot, sortOrder: n, stock: 10 })),
+          },
+        },
+      });
+      console.log(`[seed] ${i + 1}/${products.length} ${p.name}`);
+    }
+    await prisma.setting.upsert({
+      where: { key: "delivery_note" },
+      update: {},
+      create: {
+        key: "delivery_note",
+        value: "Delivery charge depends on your location. It is refundable before shipping.",
+      },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+main().catch((e) => {
+  console.error("[seed] failed", e);
+  process.exit(1);
+});

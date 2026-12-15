@@ -73,7 +73,9 @@ export function ProductOrder({ product, questionLink }: { product: Product; ques
         {state.status === "success" ? (
           <div role="status" className="mt-7 rounded-2xl bg-ink p-8 text-cream">
             <div className="flex items-center gap-3 text-gold"><Check size={28} /><span className="font-serif text-3xl">Order received</span></div>
+            {state.orderNo && <p className="mt-2 text-sm text-gold">Order number: {state.orderNo}</p>}
             <p className="mt-3 text-[15px] leading-7 text-[#c9c4b8]">Thank you. We will call or message you shortly to confirm your order. You pay cash when the watch arrives.</p>
+            <p className="mt-2 text-[13px] leading-6 text-[#a39f95]">Delivery charge depends on your location. We will tell you on the call, and it is refundable before shipping.</p>
             <Link href="/products" className="mt-5 inline-block rounded-lg border border-gold px-5 py-3 text-sm font-semibold text-gold transition hover:bg-gold hover:text-ink">Continue shopping</Link>
           </div>
         ) : (

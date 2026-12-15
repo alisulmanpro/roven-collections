@@ -1,0 +1,184 @@
+// Roven Collection database (Supabase Postgres).
+// Design doc: https://claude.ai/artifact/MdExt7ZR7brj4W2vKBUpLC
+// Prices are whole PKR. Tables use snake_case names in the database.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  new
+  confirmed
+  shipped
+  delivered
+  cancelled
+  returned
+}
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  slug      String    @unique
+  name      String
+  sortOrder Int       @default(0) @map("sort_order")
+  active    Boolean   @default(true)
+  products  Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id             Int             @id @default(autoincrement())
+  /// URL name, e.g. "roven-gmt". Same as the id used on the site.
+  slug           String          @unique
+  /// Catalogue number shown on the card, e.g. "01".
+  no             String
+  name           String
+  kind           String
+  gender         String
+  categoryId     Int?            @map("category_id")
+  description    String?
+  /// null means "Price on request".
+  price          Int?
+  oldPrice       Int?            @map("old_price")
+  costPrice      Int?            @map("cost_price")
+  tag            String?
+  /// Colours used to draw the watch when there is no photo yet.
+  look           Json
+  active         Boolean         @default(true)
+  seoTitle       String?         @map("seo_title")
+  seoDescription String?         @map("seo_description")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  category       Category?       @relation(fields: [categoryId], references: [id])
+  images         ProductImage[]
+  colours        ProductColour[]
+  orderItems     OrderItem[]
+
+  @@map("products")
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int     @map("product_id")
+  /// Supabase Storage URL.
+  url       String
+  alt       String?
+  sortOrder Int     @default(0) @map("sort_order")
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model ProductColour {
+  id        Int     @id @default(autoincrement())
+  productId Int     @map("product_id")
+  name      String
+  hex       String?
+  /// Stock is counted per colour.
+  stock     Int     @default(0)
+  sortOrder Int     @default(0) @map("sort_order")
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, name])
+  @@map("product_colours")
+}
+
+/// Small key/value settings, e.g. announcement text, free delivery limit.
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+model Customer {
+  id            Int      @id @default(autoincrement())
+  name          String
+  /// Normalised as 923XXXXXXXXX.
+  phone         String   @unique
+  phoneVerified Boolean  @default(false) @map("phone_verified")
+  email         String?
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  orders        Order[]
+
+  @@map("customers")
+}
+
+model Order {
+  /// Shown to people as RC-1001 (id + 1000).
+  id              Int            @id @default(autoincrement())
+  customerId      Int            @map("customer_id")
+  status          OrderStatus    @default(new)
+  shipName        String         @map("ship_name")
+  shipPhone       String         @map("ship_phone")
+  shipCity        String         @map("ship_city")
+  shipAddress     String         @map("ship_address")
+  shipLat         Float?         @map("ship_lat")
+  shipLng         Float?         @map("ship_lng")
+  mapsLink        String?        @map("maps_link")
+  subtotal        Int
+  /// null until the admin sets it by location. Customer is told by phone
+  /// that the charge is refundable before shipping.
+  deliveryCharge  Int?           @map("delivery_charge")
+  total           Int?
+  courier         String?
+  trackingNo      String?        @map("tracking_no")
+  adminNote       String?        @map("admin_note")
+  /// Test orders are left out of reports and alerts.
+  isTest          Boolean        @default(false) @map("is_test")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  customer        Customer       @relation(fields: [customerId], references: [id])
+  items           OrderItem[]
+  history         OrderHistory[]
+
+  @@index([customerId])
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          Int     @id @default(autoincrement())
+  orderId     Int     @map("order_id")
+  productId   Int?    @map("product_id")
+  /// Copied at order time so later edits do not change old orders.
+  productName String  @map("product_name")
+  colour      String
+  qty         Int
+  unitPrice   Int?    @map("unit_price")
+  unitCost    Int?    @map("unit_cost")
+
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderHistory {
+  id         Int          @id @default(autoincrement())
+  orderId    Int          @map("order_id")
+  fromStatus OrderStatus? @map("from_status")
+  toStatus   OrderStatus  @map("to_status")
+  /// Admin user id, or null when the system did it.
+  changedBy  String?      @map("changed_by")
+  note       String?
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_history")
+}
