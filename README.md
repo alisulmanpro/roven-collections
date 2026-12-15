@@ -41,21 +41,28 @@ src/
 public/brand/     logo mark
 ```
 
-## Deploy (Cloudflare Workers)
+## Database (Supabase + Prisma)
 
-The site runs on Cloudflare Workers through the OpenNext adapter (`@opennextjs/cloudflare`).
+Postgres on Supabase, used through Prisma 7 (`prisma/schema.prisma`). The design doc is linked at the top of the schema file.
 
 ```bash
-pnpm preview       # build and run locally in the Workers runtime
-pnpm run deploy    # build and deploy (needs `pnpm exec wrangler login` once)
+pnpm db:migrate    # create a migration after changing the schema (needs a database URL)
+pnpm db:deploy     # apply migrations
+pnpm db:seed       # add the starter catalogue (only when the products table is empty)
 ```
 
-With Cloudflare Workers Builds (Git connected):
+Environment variables (Vercel's Supabase integration sets them with the `ROVEN_` prefix; `DATABASE_URL` works locally):
 
-- Build command: `pnpm exec opennextjs-cloudflare build` (not `pnpm build`, which only runs `next build`)
-- Deploy command: `npx wrangler deploy`
+- `ROVEN_POSTGRES_URL`: pooled URL, used by the running site
+- `ROVEN_POSTGRES_URL_NON_POOLING`: direct URL, used for migrations
 
-Then add the domain in the Worker under Settings, Domains & Routes, Custom Domain. Config lives in `wrangler.jsonc` and `open-next.config.ts`.
+`pnpm build` runs `scripts/build.mjs`: generate the Prisma client, apply migrations and seed (only when a database URL is set), then `next build`.
+
+All tables have Row Level Security turned on with no policies, so the Supabase REST API cannot read them. The site reads and writes through Prisma only.
+
+## Deploy (Vercel)
+
+The site runs on Vercel (free plan) with the domain's DNS on Cloudflare. Connect the repository in Vercel and add the Supabase integration; the build command is the default `pnpm build`.
 
 ## Notes
 
