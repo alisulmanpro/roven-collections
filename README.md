@@ -64,6 +64,8 @@ All tables have Row Level Security turned on with no policies, so the Supabase R
 
 Route handlers live in `src/app/api/v1/`. Every handler is wrapped by `route()` from `src/server/api/handler.ts`, which gives the same rules to all APIs: Origin check on writes, login and role check, Zod validation (use `z.strictObject`), rate limits, one JSON error shape, `Cache-Control: no-store`. POST calls that must not run twice use `withIdempotency()`.
 
+Public read APIs (`products`, `categories`, `settings/public`) answer with `Cache-Control` and an ETag, and read through `unstable_cache` with tags (`products`, `categories`, `settings`). Admin APIs call `revalidateTag()` after a change. Pages read the same data through `src/server/catalog.ts`, which falls back to the starter list if there is no database.
+
 Team login uses Supabase Auth with an httpOnly cookie. The first admin is created on the first build when `ROVEN_ADMIN_EMAIL` and `ROVEN_ADMIN_PASSWORD` are set (remove the password variable afterwards). Other env: `NEXT_PUBLIC_ROVEN_SUPABASE_URL`, `NEXT_PUBLIC_ROVEN_SUPABASE_PUBLISHABLE_KEY`, `ROVEN_SUPABASE_SERVICE_ROLE_KEY`.
 
 ## Deploy (Vercel)

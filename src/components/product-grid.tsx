@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ProductCard } from "./product-card";
-import { filterProducts, getProducts } from "@/lib/products";
+import { filterProducts } from "@/lib/products";
+import { getProducts } from "@/server/catalog";
 import type { Category } from "@/lib/schemas";
 
 /** Async server component: streams in behind a Suspense skeleton once data comes from the backend. */

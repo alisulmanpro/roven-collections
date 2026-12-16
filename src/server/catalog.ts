@@ -1,0 +1,204 @@
+import "server-only";
+import { unstable_cache } from "next/cache";
+import type { Prisma } from "@/generated/prisma/client";
+import { db, hasDatabase } from "@/lib/db";
+import { categories as staticCategories, filterProducts, staticProducts } from "@/lib/products";
+import { watchLookSchema, type Category, type Product } from "@/lib/schemas";
+
+/** Cache tags. Admin APIs call revalidateTag() with these after a change. */
+export const TAG = { products: "products", categories: "categories", settings: "settings" } as const;
+const ONE_HOUR = 3600;
+
+export type ProductSummary = Product & { oldPrice: number | null; inStock: boolean };
+export type ProductDetail = ProductSummary & {
+  description: string | null;
+  images: { url: string; alt: string | null }[];
+  colours: { name: string; hex: string | null; inStock: boolean }[];
+};
+
+type Row = Prisma.ProductGetPayload<{ include: { images: true; colours: true } }>;
+
+const include = {
+  images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
+  colours: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
+} satisfies Prisma.ProductInclude;
+
+function toSummary(r: Row): ProductSummary {
+  const look = watchLookSchema.safeParse(r.look);
+  return {
+    id: r.slug,
+    no: r.no,
+    name: r.name,
+    kind: r.kind,
+    gender: r.gender as Product["gender"],
+    price: r.price,
+    oldPrice: r.oldPrice,
+    tag: r.tag ?? undefined,
+    image: r.images[0]?.url,
+    look: look.success ? look.data : { accent: "#d9b36c", dial: "#141414", ink: "#f4f1ea" },
+    // No colour rows means stock is not tracked for this product yet.
+    inStock: r.colours.length === 0 || r.colours.some((c) => c.stock > 0),
+  };
+}
+
+function toDetail(r: Row): ProductDetail {
+  return {
+    ...toSummary(r),
+    description: r.description,
+    images: r.images.map((i) => ({ url: i.url, alt: i.alt })),
+    colours: r.colours.map((c) => ({ name: c.name, hex: c.hex, inStock: c.stock > 0 })),
+  };
+}
+
+const staticSummary = (p: Product): ProductSummary => ({ ...p, oldPrice: null, inStock: true });
+
+/** Runs a database read. If it fails, the site keeps working from the starter list. */
+async function orFallback<T>(read: () => Promise<T>, fallback: () => T): Promise<T> {
+  if (!hasDatabase) return fallback();
+  try {
+    return await read();
+  } catch (e) {
+    console.error("[catalog] database read failed, using the starter list:", e instanceof Error ? e.name : "unknown");
+    return fallback();
+  }
+}
+
+// ---- Cached reads (refreshed by tag, or after an hour) -------------------------
+
+const cachedAll = unstable_cache(
+  async () => (await db().product.findMany({ where: { active: true }, include, orderBy: [{ no: "asc" }, { id: "asc" }] })).map(toSummary),
+  ["catalog-all"],
+  { tags: [TAG.products], revalidate: ONE_HOUR },
+);
+
+const cachedOne = unstable_cache(
+  async (slug: string) => {
+    const r = await db().product.findFirst({ where: { slug, active: true }, include });
+    return r ? toDetail(r) : null;
+  },
+  ["catalog-one"],
+  { tags: [TAG.products], revalidate: ONE_HOUR },
+);
+
+const cachedCategories = unstable_cache(
+  async () =>
+    (await db().category.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] })).map((c) => ({
+      id: c.slug,
+      name: c.name,
+    })),
+  ["catalog-categories"],
+  { tags: [TAG.categories], revalidate: ONE_HOUR },
+);
+
+/** Settings the website is allowed to show. Nothing else is ever public. */
+export const PUBLIC_SETTINGS = ["announcement", "delivery_note"] as const;
+
+const cachedSettings = unstable_cache(
+  async () => {
+    const rows = await db().setting.findMany({ where: { key: { in: [...PUBLIC_SETTINGS] } } });
+    return Object.fromEntries(rows.map((r) => [r.key, r.value])) as Record<string, string>;
+  },
+  ["catalog-settings"],
+  { tags: [TAG.settings], revalidate: ONE_HOUR },
+);
+
+// ---- What the pages and APIs call -----------------------------------------------
+
+export async function getProducts(): Promise<ProductSummary[]> {
+  return orFallback(() => cachedAll(), () => staticProducts.map(staticSummary));
+}
+
+export async function getProduct(slug: string): Promise<ProductDetail | null> {
+  return orFallback(
+    () => cachedOne(slug),
+    () => {
+      const p = staticProducts.find((x) => x.id === slug);
+      return p ? { ...staticSummary(p), description: null, images: [], colours: [] } : null;
+    },
+  );
+}
+
+export async function allProductIds(): Promise<string[]> {
+  return (await getProducts()).map((p) => p.id);
+}
+
+export async function getCategories(): Promise<{ id: string; name: string }[]> {
+  return orFallback(
+    () => cachedCategories(),
+    () => staticCategories.map((c) => ({ id: c.id, name: c.name })),
+  );
+}
+
+export async function getPublicSettings(): Promise<Record<string, string>> {
+  return orFallback(() => cachedSettings(), () => ({}));
+}
+
+// ---- Filtered list for GET /api/v1/products ---------------------------------------
+
+export type ProductQuery = {
+  gender?: "men" | "women" | "unisex";
+  category?: Category;
+  q?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sort: "no" | "-no" | "price" | "-price" | "newest";
+  limit: number;
+  offset: number;
+};
+
+function where(f: ProductQuery): Prisma.ProductWhereInput {
+  const and: Prisma.ProductWhereInput[] = [{ active: true }];
+  if (f.gender) and.push({ gender: f.gender });
+  if (f.category === "men" || f.category === "women" || f.category === "unisex") and.push({ gender: f.category });
+  const max = f.category === "under-3000" ? Math.min(f.maxPrice ?? 2999, 2999) : f.maxPrice;
+  if (f.minPrice !== undefined || max !== undefined) and.push({ price: { gte: f.minPrice, lte: max } });
+  const q = f.q?.trim();
+  if (q) {
+    and.push({
+      OR: [
+        { name: { contains: q, mode: "insensitive" } },
+        { kind: { contains: q, mode: "insensitive" } },
+        { no: { contains: q } },
+      ],
+    });
+  }
+  return { AND: and };
+}
+
+function orderBy(sort: ProductQuery["sort"]): Prisma.ProductOrderByWithRelationInput[] {
+  switch (sort) {
+    case "-no": return [{ no: "desc" }, { id: "desc" }];
+    case "price": return [{ price: { sort: "asc", nulls: "last" } }, { id: "asc" }];
+    case "-price": return [{ price: { sort: "desc", nulls: "last" } }, { id: "asc" }];
+    case "newest": return [{ createdAt: "desc" }, { id: "desc" }];
+    default: return [{ no: "asc" }, { id: "asc" }];
+  }
+}
+
+const cachedQuery = unstable_cache(
+  async (f: ProductQuery) => {
+    const rows = await db().product.findMany({
+      where: where(f),
+      include,
+      orderBy: orderBy(f.sort),
+      skip: f.offset,
+      take: f.limit + 1, // one extra row tells us if there is a next page
+    });
+    return { items: rows.slice(0, f.limit).map(toSummary), hasMore: rows.length > f.limit };
+  },
+  ["catalog-query"],
+  { tags: [TAG.products], revalidate: ONE_HOUR },
+);
+
+export async function queryProducts(f: ProductQuery): Promise<{ items: ProductSummary[]; hasMore: boolean }> {
+  return orFallback(
+    () => cachedQuery(f),
+    () => {
+      let list = filterProducts(staticProducts, { category: f.category ?? f.gender, q: f.q });
+      if (f.minPrice !== undefined) list = list.filter((p) => p.price !== null && p.price >= f.minPrice!);
+      if (f.maxPrice !== undefined) list = list.filter((p) => p.price !== null && p.price <= f.maxPrice!);
+      const slice = list.slice(f.offset, f.offset + f.limit + 1);
+      return { items: slice.slice(0, f.limit).map(staticSummary), hasMore: slice.length > f.limit };
+    },
+  );
+}
