@@ -1,10 +1,9 @@
 import "server-only";
-import { revalidateTag } from "next/cache";
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { audit } from "./audit";
 import { ApiError, err } from "./api/errors";
-import { TAG } from "./catalog";
+import { refresh } from "./catalog";
 import { orderNo, parseOrderNo } from "./orders";
 import type { SessionUser } from "./auth";
 
@@ -252,7 +251,7 @@ export async function changeOrder(id: number, patch: OrderPatch, user: SessionUs
       },
     });
   });
-  if (stockChanged) revalidateTag(TAG.products, "max");
+  if (stockChanged) refresh("products");
   return { stockChanged };
 }
 

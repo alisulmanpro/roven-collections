@@ -1,5 +1,5 @@
 import "server-only";
-import { unstable_cache } from "next/cache";
+import { revalidateTag, unstable_cache } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { db, hasDatabase } from "@/lib/db";
 import { categories as staticCategories, filterProducts, staticProducts } from "@/lib/products";
@@ -8,6 +8,11 @@ import { watchLookSchema, type Category, type Product } from "@/lib/schemas";
 /** Cache tags. Admin APIs call revalidateTag() with these after a change. */
 export const TAG = { products: "products", categories: "categories", settings: "settings" } as const;
 const ONE_HOUR = 3600;
+
+/** After an admin change: the next visitor gets fresh data at once (no stale copy). */
+export function refresh(tag: keyof typeof TAG): void {
+  revalidateTag(TAG[tag], { expire: 0 });
+}
 
 export type ProductSummary = Product & { oldPrice: number | null; inStock: boolean };
 export type ProductDetail = ProductSummary & {
