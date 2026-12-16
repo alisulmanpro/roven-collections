@@ -75,7 +75,7 @@ export default async function DashboardPage() {
                 )}
                 {d.latest.map((o) => (
                   <tr key={o.id} className="transition hover:bg-[#f7f7f7]">
-                    <td className={td}><Link href="/admin/orders" className="font-semibold">{o.id}</Link><div className="text-xs text-[#6e6e6e]">{o.date}</div></td>
+                    <td className={td}><Link href={`/admin/orders/${o.id}`} className="font-semibold">{o.id}</Link><div className="text-xs text-[#6e6e6e]">{o.date}</div></td>
                     <td className={td}>{o.name}</td>
                     <td className={td}>{o.product}</td>
                     <td className={`${td} whitespace-nowrap text-right`}>{rs(o.total)}</td>
