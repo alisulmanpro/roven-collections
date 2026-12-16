@@ -2,17 +2,17 @@
 
 @theme inline {
   --color-ink: #0a0a0a;
-  --color-cream: #f4f1ea;
-  --color-paper: #faf7f0;
-  --color-card: #efe7d8;
-  --color-line: #e6dfd0;
-  --color-gold: #d9b36c;
-  --color-goldd: #8a6a2c;
-  --color-skin: #e8cbb0;
-  --color-sand: #f4ead8;
-  --color-bronze: #6b4a14;
-  --color-umber: #1a1410;
-  --color-mute: #6d675c;
+  --color-cream: #f1f1f1;
+  --color-paper: #f8f8f8;
+  --color-card: #eeeeee;
+  --color-line: #e4e4e4;
+  --color-silver: #d1d1d1;
+  --color-steel: #616161;
+  --color-pearl: #d1d1d1;
+  --color-light: #eeeeee;
+  --color-graphite: #4a4a4a;
+  --color-umber: #151515;
+  --color-mute: #6d6d6d;
   --font-sans: var(--font-inter);
   --font-display: var(--font-barlow);
   --font-serif: var(--font-instrument);
@@ -31,7 +31,7 @@ body { background: var(--color-paper); color: var(--color-umber); font-family: v
 .wk { stroke: var(--ink); }
 .wk2 { stroke: var(--acc); }
 .wal { stroke: var(--acc); fill: none; }
-.ol2 { color: transparent; -webkit-text-stroke: 1.5px rgba(244, 241, 234, 0.18); }
+.ol2 { color: transparent; -webkit-text-stroke: 1.5px rgba(241, 241, 241, 0.18); }
 
 /* Keyframes */
 @keyframes sweep { from { transform: rotate(150deg); } to { transform: rotate(510deg); } }
@@ -41,7 +41,7 @@ body { background: var(--color-paper); color: var(--color-umber); font-family: v
 @keyframes mq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes pop { from { opacity: 0; transform: scale(.92) rotate(-24deg); } to { opacity: 1; transform: scale(1) rotate(-10deg); } }
-@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(217,179,108,.55); } 100% { box-shadow: 0 0 0 18px rgba(217,179,108,0); } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(182,182,182,.55); } 100% { box-shadow: 0 0 0 18px rgba(182,182,182,0); } }
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 .sec { animation: sweep 60s linear infinite; transform-box: view-box; transform-origin: 200px 280px; }
@@ -63,7 +63,7 @@ body { background: var(--color-paper); color: var(--color-umber); font-family: v
 
 /* Nav underline */
 .nl { position: relative; padding-bottom: 5px; }
-.nl::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: var(--color-goldd); transform: scaleX(0); transform-origin: left; transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.nl::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: var(--color-steel); transform: scaleX(0); transform-origin: left; transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
 .nl:hover::after, .nl[aria-current="page"]::after { transform: scaleX(1); }
 
 /* Scroll reveal. Content is visible without JavaScript; the observer adds .rv-init to elements below the fold. */
@@ -71,13 +71,13 @@ body { background: var(--color-paper); color: var(--color-umber); font-family: v
 .rv-init.rv-in { opacity: 1; transform: none; }
 
 /* Scroll progress bar (CSS only, where supported) */
-.scroll-progress { position: fixed; left: 0; top: 0; height: 3px; width: 100%; background: var(--color-gold); transform: scaleX(0); transform-origin: left; z-index: 60; }
+.scroll-progress { position: fixed; left: 0; top: 0; height: 3px; width: 100%; background: var(--color-silver); transform: scaleX(0); transform-origin: left; z-index: 60; }
 @supports (animation-timeline: scroll()) {
   .scroll-progress { animation: grow linear both; animation-timeline: scroll(root); }
 }
 
 /* Skeletons */
-.skel { background: linear-gradient(100deg, #eee7d8 30%, #f8f3e8 50%, #eee7d8 70%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
+.skel { background: linear-gradient(100deg, #e7e7e7 30%, #f3f3f3 50%, #e7e7e7 70%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
 .skel-dark { background: linear-gradient(100deg, #1c1c1c 30%, #2a2a2a 50%, #1c1c1c 70%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {

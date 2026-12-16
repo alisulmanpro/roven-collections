@@ -1,7 +1,7 @@
 export function ProductCardSkeleton() {
   return (
     <div aria-hidden="true">
-      <div className="skel h-[280px] rounded-xl" />
+      <div className="skel h-[280px] rounded-[22px]" />
       <div className="space-y-2.5 pt-3.5">
         <div className="skel h-6 w-2/3" />
         <div className="skel h-4 w-1/3" />
@@ -15,15 +15,6 @@ export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
   return (
     <div role="status" aria-label="Loading watches" className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-x-5 gap-y-6">
       {Array.from({ length: count }, (_, i) => <ProductCardSkeleton key={i} />)}
-    </div>
-  );
-}
-
-export function FeaturedSkeleton() {
-  return (
-    <div role="status" aria-label="Loading featured watches" className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5">
-      <div className="skel min-h-[560px] rounded-2xl md:row-span-2" />
-      {Array.from({ length: 4 }, (_, i) => <div key={i} className="skel min-h-[270px] rounded-2xl" />)}
     </div>
   );
 }

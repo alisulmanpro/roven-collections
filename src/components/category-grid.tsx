@@ -3,29 +3,34 @@ import { SectionHeading } from "./section-heading";
 import { Watch } from "./watch";
 import { categories } from "@/lib/products";
 
-const looks = [
-  { accent: "#1a1410", dial: "#f4f1ea", ink: "#1a1410" },
-  { accent: "#d9b36c", dial: "#faf8f3", ink: "#1a1410" },
-  { accent: "#d9b36c", dial: "#141414", ink: "#f4f1ea" },
-  { accent: "#6b4a14", dial: "#f4f1ea", ink: "#1a1410" },
+const tiles = [
+  { bg: "#d1d1d1", fg: "#151515", line: "rgba(21,21,21,.35)", look: { accent: "#151515", dial: "#f1f1f1", ink: "#151515" } },
+  { bg: "#f1f1f1", fg: "#151515", line: "rgba(21,21,21,.3)", look: { accent: "#d1d1d1", dial: "#f8f8f8", ink: "#151515" } },
+  { bg: "#0a0a0a", fg: "#f1f1f1", line: "rgba(209,209,209,.6)", look: { accent: "#d1d1d1", dial: "#141414", ink: "#f1f1f1" } },
+  { bg: "#616161", fg: "#ffffff", line: "rgba(255,255,255,.4)", look: { accent: "#f1f1f1", dial: "#141414", ink: "#f1f1f1" } },
 ];
 
+/** Category tiles. Each one opens the list for that category (/products?category=...). */
 export function CategoryGrid() {
   return (
-    <section id="categories" aria-label="Shop by category" className="mx-auto max-w-[1280px] scroll-mt-20 px-6 pt-20 sm:px-10">
-      <SectionHeading first="Shop by category" />
-      <div className="mt-9 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-        {categories.map((c, k) => (
-          <Link key={c.id} href={`/products?category=${c.id}`} data-reveal style={{ "--d": `${k * 0.07}s` } as React.CSSProperties} className="group block">
-            <div className="flex h-[260px] items-center justify-center overflow-hidden rounded-2xl bg-card">
-              <div className="-rotate-[10deg] transition-transform duration-700 ease-out group-hover:rotate-0 group-hover:scale-110">
-                <Watch look={looks[k % looks.length]} label="" className="block h-[210px] w-[150px]" />
+    <section id="categories" aria-label="Shop by category" className="mx-auto max-w-[1280px] scroll-mt-24 px-6 pt-24 sm:px-10">
+      <SectionHeading eyebrow="Browse" first="Shop by" accent="category" />
+      <div className="mt-9 grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-5">
+        {categories.map((c, k) => {
+          const t = tiles[k % tiles.length]!;
+          return (
+            <Link key={c.id} href={`/products?category=${c.id}`} data-reveal style={{ "--d": `${k * 0.07}s`, background: t.bg, color: t.fg } as React.CSSProperties} className="group relative block h-[320px] overflow-hidden rounded-[26px] border border-transparent transition-all duration-500 hover:-translate-y-1.5 hover:border-ink">
+              <div className="absolute top-5 left-6 font-display text-[80px] leading-none font-extrabold text-transparent" style={{ WebkitTextStroke: `1.5px ${t.line}` }}>0{k + 1}</div>
+              <div className="absolute -top-8 -right-3.5 rotate-[-14deg] transition-transform duration-700 group-hover:rotate-0 group-hover:scale-105">
+                <Watch look={t.look} label="" className="block h-[210px] w-[150px]" />
               </div>
-            </div>
-            <h3 className="mt-3.5 text-center text-base font-semibold transition-colors group-hover:text-goldd">{c.name}</h3>
-            <p className="text-center text-[13px] text-mute">{c.note}</p>
-          </Link>
-        ))}
+              <div className="absolute inset-x-0 bottom-0 px-6 pt-16 pb-5.5" style={{ background: `linear-gradient(to top, ${t.bg} 60%, transparent)` }}>
+                <div className="font-display text-[28px] leading-tight font-bold tracking-[.06em] uppercase">{c.name}</div>
+                <div className="mt-1 text-[13px] opacity-70">{c.note}</div>
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );

@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CategoryGrid } from "@/components/category-grid";
-import { FeaturedHeading, FeaturedList } from "@/components/featured-picks";
-import { HeroCarousel } from "@/components/hero-carousel";
+import { Hero } from "@/components/hero";
 import { JsonLd } from "@/components/json-ld";
 import { ProductGrid } from "@/components/product-grid";
 import { PromoBanner } from "@/components/promo-banner";
 import { SectionHeading } from "@/components/section-heading";
-import { FeaturedSkeleton, ProductGridSkeleton } from "@/components/skeletons";
+import { ProductGridSkeleton } from "@/components/skeletons";
 import { TrustCards } from "@/components/trust-cards";
+import { categories } from "@/lib/products";
 import { siteConfig } from "@/lib/config";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: { absolute: "Roven Collection | Watches with cash on delivery in Pakistan" },
@@ -26,27 +27,28 @@ export default function Home() {
           { "@type": "WebSite", "@id": `${siteConfig.url}/#site`, url: siteConfig.url, name: siteConfig.name, publisher: { "@id": `${siteConfig.url}/#org` }, potentialAction: { "@type": "SearchAction", target: `${siteConfig.url}/products?q={search_term_string}`, "query-input": "required name=search_term_string" } },
         ],
       }} />
-      <HeroCarousel />
+      <Hero />
       <TrustCards />
       <CategoryGrid />
 
-      <section id="featured" aria-label="Featured picks" className="mx-auto max-w-[1280px] scroll-mt-20 px-6 pt-24 sm:px-10">
-        <FeaturedHeading />
-        <Suspense fallback={<div className="mt-9"><FeaturedSkeleton /></div>}>
-          <FeaturedList />
-        </Suspense>
-      </section>
-
-      <PromoBanner />
-
-      <section id="all" aria-label="All products" className="mx-auto max-w-[1280px] scroll-mt-20 px-6 pt-24 sm:px-10">
-        <SectionHeading first="All products" />
+      <section id="all" aria-label="All watches" className="mx-auto max-w-[1280px] scroll-mt-24 px-6 pt-24 sm:px-10">
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <SectionHeading eyebrow="The catalogue" first="All" accent="watches" />
+          <div className="flex flex-wrap gap-2.5" role="group" aria-label="Filter by category">
+            <Link href="/products" className="rounded-full border border-ink bg-ink px-5 py-2.5 text-xs font-semibold tracking-[.16em] text-white">ALL</Link>
+            {categories.map((c) => (
+              <Link key={c.id} href={`/products?category=${c.id}`} className="rounded-full border border-[#d1d1d1] bg-white px-5 py-2.5 text-xs font-semibold tracking-[.16em] uppercase transition hover:border-ink">{c.name}</Link>
+            ))}
+          </div>
+        </div>
         <div className="mt-9">
           <Suspense fallback={<ProductGridSkeleton />}>
-            <ProductGrid />
+            <ProductGrid query={{ sort: "no", limit: 8, offset: 0 }} />
           </Suspense>
         </div>
       </section>
+
+      <PromoBanner />
     </>
   );
 }
