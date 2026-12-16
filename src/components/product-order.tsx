@@ -22,12 +22,12 @@ function Field({ label, name, error, children }: { label: string; name: string; 
     <label htmlFor={name} className="flex flex-col gap-1.5 text-sm font-semibold">
       {label}
       {children}
-      {error && <span role="alert" className="text-[12px] font-medium tracking-normal text-[#b3261e]">{error}</span>}
+      {error && <span role="alert" className="text-[12px] font-medium tracking-normal text-[#4f4f4f]">{error}</span>}
     </label>
   );
 }
 
-const input = "rounded-lg border border-[#d9d0bd] bg-white px-3.5 py-3 text-[15px] font-normal tracking-normal outline-none transition focus:border-goldd focus:shadow-[0_0_0_3px_rgba(217,179,108,.25)]";
+const input = "rounded-lg border border-[#d1d1d1] bg-white px-3.5 py-3 text-[15px] font-normal tracking-normal outline-none transition focus:border-steel focus:shadow-[0_0_0_3px_rgba(182,182,182,.25)]";
 
 export const DEFAULT_DELIVERY_NOTE = "Delivery charge depends on your location. We will tell you on the call, and it is refundable before shipping.";
 
@@ -84,20 +84,20 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
     <div className="mt-7 flex flex-wrap gap-14">
       {/* Card: name, short description, photos, price and buy button */}
       <div className="min-w-0 flex-[1_1_520px]">
-        <div className="text-xs font-medium tracking-[.22em] text-goldd uppercase">Roven Collection &middot; No. {product.no}</div>
+        <div className="text-xs font-medium tracking-[.22em] text-steel uppercase">Roven Collection &middot; No. {product.no}</div>
         <h1 className="mt-2 font-serif text-5xl leading-[1.05] sm:text-6xl">{product.name}</h1>
         <div className="mt-3 max-w-[560px]">
           <p className={`text-[15px] leading-7 text-mute ${more ? "" : "line-clamp-2"}`}>{blurb}</p>
           {blurb.length > 110 && (
-            <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="mt-1 cursor-pointer text-[13px] font-semibold text-goldd underline underline-offset-4">{more ? "Show less" : "Read more"}</button>
+            <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="mt-1 cursor-pointer text-[13px] font-semibold text-steel underline underline-offset-4">{more ? "Show less" : "Read more"}</button>
           )}
         </div>
 
         <div className="mt-6">
           <ProductGallery images={product.images} name={product.name}>
-            {product.tag && <span className="absolute top-4 left-4 z-10 rounded-full bg-ink px-3 py-1 text-[11px] font-medium text-gold">{product.tag}</span>}
+            {product.tag && <span className="absolute top-4 left-4 z-10 rounded-full bg-ink px-3 py-1 text-[11px] font-medium text-silver">{product.tag}</span>}
             {off > 0 && (
-              <span className="pop absolute top-4 right-4 z-10 flex size-[68px] flex-col items-center justify-center rounded-full bg-ink text-gold shadow-[0_8px_24px_rgba(0,0,0,.3)] ring-2 ring-gold/70" aria-label={`${off} percent off`}>
+              <span className="pop absolute top-4 right-4 z-10 flex size-[68px] flex-col items-center justify-center rounded-full bg-ink text-silver shadow-[0_8px_24px_rgba(0,0,0,.3)] ring-2 ring-silver/70" aria-label={`${off} percent off`}>
                 <span className="font-display text-2xl leading-none font-bold">{off}%</span>
                 <span className="text-[10px] font-semibold tracking-[.18em]">OFF</span>
               </span>
@@ -111,12 +111,12 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
               <span className="text-3xl font-semibold">{formatPrice(product.price)}</span>
               {off > 0 && product.oldPrice && <s className="text-base text-mute">{formatPrice(product.oldPrice)}</s>}
             </div>
-            <div className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-[#2f7d4f]">
-              {off > 0 && product.price !== null && product.oldPrice ? <span className="rounded-md bg-ink px-2 py-0.5 text-xs text-gold">Save {formatPrice(product.oldPrice - product.price)}</span> : null}
-              {product.inStock ? <><Check size={18} />In stock &middot; ready to ship</> : <span className="text-[#b3261e]">Out of stock</span>}
+            <div className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-[#606060]">
+              {off > 0 && product.price !== null && product.oldPrice ? <span className="rounded-md bg-ink px-2 py-0.5 text-xs text-silver">Save {formatPrice(product.oldPrice - product.price)}</span> : null}
+              {product.inStock ? <><Check size={18} />In stock &middot; ready to ship</> : <span className="text-[#4f4f4f]">Out of stock</span>}
             </div>
           </div>
-          <a href="#order" className="flex cursor-pointer items-center justify-center gap-3 rounded-lg bg-ink px-7 py-4 text-sm font-semibold text-paper transition-all duration-300 hover:-translate-y-0.5 hover:bg-gold hover:text-ink">
+          <a href="#order" className="flex cursor-pointer items-center justify-center gap-3 rounded-lg bg-ink px-7 py-4 text-sm font-semibold text-paper transition-all duration-300 hover:-translate-y-0.5 hover:bg-silver hover:text-ink">
             Buy now <ArrowUpRight size={16} />
           </a>
         </div>
@@ -125,10 +125,10 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
       {/* Colour and order form */}
       <div id="order" className="min-w-0 flex-[1_1_440px] scroll-mt-6">
         <div>
-          <div className="text-sm font-semibold">Dial &amp; strap &mdash; <span className="text-goldd">{cur.name}</span></div>
+          <div className="text-sm font-semibold">Dial &amp; strap &mdash; <span className="text-steel">{cur.name}</span></div>
           <div className="mt-3 flex flex-wrap gap-2.5">
             {colourways.map((w, k) => (
-              <button key={w.name} type="button" onClick={() => setC(k)} aria-pressed={k === c} className={`flex cursor-pointer items-center gap-2.5 rounded-lg border-[1.5px] px-4 py-2.5 text-[13px] font-medium transition ${k === c ? "border-ink bg-ink text-paper" : "border-[#d9d0bd] bg-white hover:border-ink"}`}>
+              <button key={w.name} type="button" onClick={() => setC(k)} aria-pressed={k === c} className={`flex cursor-pointer items-center gap-2.5 rounded-lg border-[1.5px] px-4 py-2.5 text-[13px] font-medium transition ${k === c ? "border-ink bg-ink text-paper" : "border-[#d1d1d1] bg-white hover:border-ink"}`}>
                 <span className="block h-3.5 w-3.5 rounded-full border border-black/30" style={{ background: w.dot }} />{w.name}
               </button>
             ))}
@@ -137,11 +137,11 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
 
         {state.status === "success" ? (
           <div role="status" className="mt-7 rounded-2xl bg-ink p-8 text-cream">
-            <div className="flex items-center gap-3 text-gold"><Check size={28} /><span className="font-serif text-3xl">Order received</span></div>
-            {state.orderNo && <p className="mt-2 text-sm text-gold">Order number: {state.orderNo}</p>}
-            <p className="mt-3 text-[15px] leading-7 text-[#c9c4b8]">Thank you. We will call or message you shortly to confirm your order. You pay cash when the watch arrives.</p>
-            <p className="mt-2 text-[13px] leading-6 text-[#a39f95]">{deliveryNote?.trim() || DEFAULT_DELIVERY_NOTE}</p>
-            <Link href="/products" className="mt-5 inline-block rounded-lg border border-gold px-5 py-3 text-sm font-semibold text-gold transition hover:bg-gold hover:text-ink">Continue shopping</Link>
+            <div className="flex items-center gap-3 text-silver"><Check size={28} /><span className="font-serif text-3xl">Order received</span></div>
+            {state.orderNo && <p className="mt-2 text-sm text-silver">Order number: {state.orderNo}</p>}
+            <p className="mt-3 text-[15px] leading-7 text-[#c4c4c4]">Thank you. We will call or message you shortly to confirm your order. You pay cash when the watch arrives.</p>
+            <p className="mt-2 text-[13px] leading-6 text-[#9f9f9f]">{deliveryNote?.trim() || DEFAULT_DELIVERY_NOTE}</p>
+            <Link href="/products" className="mt-5 inline-block rounded-lg border border-silver px-5 py-3 text-sm font-semibold text-silver transition hover:bg-silver hover:text-ink">Continue shopping</Link>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-7 flex flex-col gap-3.5 rounded-2xl bg-card p-6 sm:p-7" noValidate>
@@ -153,7 +153,7 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
 
             <div className="flex items-center gap-4">
               <span className="text-sm font-semibold">Quantity</span>
-              <div className="inline-flex items-center rounded-lg border border-[#d9d0bd] bg-white">
+              <div className="inline-flex items-center rounded-lg border border-[#d1d1d1] bg-white">
                 <button type="button" aria-label="Less" onClick={() => setQty((q) => Math.max(1, q - 1))} className="h-11 w-11 cursor-pointer text-xl">&minus;</button>
                 <span className="w-10 text-center font-semibold" aria-live="polite">{qty}</span>
                 <button type="button" aria-label="More" onClick={() => setQty((q) => Math.min(10, q + 1))} className="h-11 w-11 cursor-pointer text-xl">+</button>
@@ -165,9 +165,9 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
             <Field label="City" name="city" error={err.city}><input id="city" name="city" type="text" required autoComplete="address-level2" placeholder="Your city" className={input} /></Field>
             <Field label="Full address" name="address" error={err.address}><textarea id="address" name="address" required rows={2} autoComplete="street-address" placeholder="House, street, area" className={`${input} resize-y`} /></Field>
 
-            {state.status === "error" && state.message && <p role="alert" className="text-sm font-medium text-[#b3261e]">{state.message}</p>}
+            {state.status === "error" && state.message && <p role="alert" className="text-sm font-medium text-[#4f4f4f]">{state.message}</p>}
 
-            <button type="submit" disabled={pending} className="mt-1.5 flex cursor-pointer items-center justify-center gap-3 rounded-lg bg-ink px-5 py-4 text-sm font-semibold text-paper transition-all duration-300 hover:-translate-y-0.5 hover:bg-gold hover:text-ink disabled:cursor-wait disabled:opacity-60">
+            <button type="submit" disabled={pending} className="mt-1.5 flex cursor-pointer items-center justify-center gap-3 rounded-lg bg-ink px-5 py-4 text-sm font-semibold text-paper transition-all duration-300 hover:-translate-y-0.5 hover:bg-silver hover:text-ink disabled:cursor-wait disabled:opacity-60">
               {pending ? "Sending..." : <>Place order &middot; Cash on delivery <ArrowUpRight size={16} /></>}
             </button>
             <p className="text-[13px] leading-6 text-mute">No payment now. We call or message you to confirm, then deliver. You pay the rider when it arrives.</p>
@@ -177,7 +177,7 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
         <a href={questionLink} target="_blank" rel="noopener noreferrer" className="mt-3 flex items-center justify-center gap-2.5 rounded-lg border border-ink px-5 py-3.5 text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:bg-ink hover:text-paper">
           <WhatsAppIcon size={20} /> Ask a question on WhatsApp
         </a>
-        <div className="mt-4 flex items-center gap-2.5 text-sm text-mute"><span className="text-goldd"><Check size={20} /></span>Cash on delivery across Pakistan</div>
+        <div className="mt-4 flex items-center gap-2.5 text-sm text-mute"><span className="text-steel"><Check size={20} /></span>Cash on delivery across Pakistan</div>
       </div>
     </div>
   );

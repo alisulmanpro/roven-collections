@@ -40,7 +40,7 @@ function toSummary(r: Row): ProductSummary {
     oldPrice: r.oldPrice,
     tag: r.tag ?? undefined,
     image: r.images[0]?.url,
-    look: look.success ? look.data : { accent: "#d9b36c", dial: "#141414", ink: "#f4f1ea" },
+    look: look.success ? look.data : { accent: "#b6b6b6", dial: "#141414", ink: "#f1f1f1" },
     // No colour rows means stock is not tracked for this product yet.
     inStock: r.colours.length === 0 || r.colours.some((c) => c.stock > 0),
   };

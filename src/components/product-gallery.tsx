@@ -63,7 +63,7 @@ export function ProductGallery({ images, name, children }: { images: Img[]; name
             <button type="button" onClick={() => go(i + 1)} aria-label="Next photo" className="absolute right-3 top-1/2 z-10 flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-paper/90 text-ink shadow-md backdrop-blur transition hover:bg-ink hover:text-paper"><ArrowRight size={18} /></button>
             <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5 rounded-full bg-ink/45 px-2.5 py-1.5 backdrop-blur" role="tablist" aria-label="Photos">
               {images.map((im, k) => (
-                <button key={im.url} type="button" role="tab" aria-selected={k === i} aria-label={`Photo ${k + 1}`} onClick={() => go(k)} className={`h-1.5 cursor-pointer rounded-full transition-all ${k === i ? "w-5 bg-gold" : "w-1.5 bg-paper/70"}`} />
+                <button key={im.url} type="button" role="tab" aria-selected={k === i} aria-label={`Photo ${k + 1}`} onClick={() => go(k)} className={`h-1.5 cursor-pointer rounded-full transition-all ${k === i ? "w-5 bg-silver" : "w-1.5 bg-paper/70"}`} />
               ))}
             </div>
           </>
@@ -73,7 +73,7 @@ export function ProductGallery({ images, name, children }: { images: Img[]; name
       {count > 1 && (
         <div className="mt-3 grid grid-cols-5 gap-2.5 sm:grid-cols-6">
           {images.map((im, k) => (
-            <button key={im.url} type="button" onClick={() => go(k)} aria-label={`Show photo ${k + 1}`} aria-pressed={k === i} className={`relative aspect-square cursor-pointer overflow-hidden rounded-lg border-2 transition ${k === i ? "border-goldd" : "border-transparent opacity-70 hover:opacity-100"}`}>
+            <button key={im.url} type="button" onClick={() => go(k)} aria-label={`Show photo ${k + 1}`} aria-pressed={k === i} className={`relative aspect-square cursor-pointer overflow-hidden rounded-lg border-2 transition ${k === i ? "border-steel" : "border-transparent opacity-70 hover:opacity-100"}`}>
               <Image src={im.url} alt="" fill sizes="96px" className="object-cover" />
             </button>
           ))}

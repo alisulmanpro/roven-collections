@@ -12,7 +12,7 @@ export async function NewsTicker() {
   const row = (hidden: boolean) =>
     items.map((n) => (
       <span key={`${hidden ? "b" : "a"}${n.id}`} aria-hidden={hidden || undefined} className="inline-flex items-center gap-8 pr-8">
-        <span aria-hidden="true" className="text-[8px] text-gold">◆</span>
+        <span aria-hidden="true" className="text-[8px] text-silver">◆</span>
         {n.link ? (
           <Link href={n.link} tabIndex={hidden ? -1 : undefined} className="underline decoration-ink/30 underline-offset-4 hover:decoration-ink">{n.text}</Link>
         ) : (
