@@ -22,8 +22,14 @@ export async function supabaseServer() {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
-        for (const { name, value, options } of list) {
-          store.set(name, value, { ...options, httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" });
+        // A page cannot save cookies (only route handlers and server actions can). The proxy
+        // renews the token before the page renders, so here the error is safe to ignore.
+        try {
+          for (const { name, value, options } of list) {
+            store.set(name, value, { ...options, httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" });
+          }
+        } catch {
+          /* called from a server component */
         }
       },
     },
