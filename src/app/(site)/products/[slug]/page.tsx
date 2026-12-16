@@ -5,7 +5,7 @@ import { JsonLd } from "@/components/json-ld";
 import { ProductOrder } from "@/components/product-order";
 import { siteConfig } from "@/lib/config";
 import { formatPrice } from "@/lib/products";
-import { allProductIds, getProduct } from "@/server/catalog";
+import { allProductIds, getProduct, getPublicSettings } from "@/server/catalog";
 import { productQuestionLink } from "@/lib/whatsapp";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -72,7 +72,7 @@ export default async function ProductPage({ params }: Props) {
         <Link className="nl" href="/">Home</Link>/<Link className="nl" href="/products">All products</Link>/<span className="text-umber">{product.name}</span>
       </nav>
 
-      <ProductOrder product={product} questionLink={productQuestionLink(product.name)} />
+      <ProductOrder product={product} questionLink={productQuestionLink(product.name)} deliveryNote={(await getPublicSettings()).delivery_note} />
 
       <section className="mt-20 flex flex-wrap gap-10">
         <div data-reveal className="min-w-0 flex-[2_1_520px]">
