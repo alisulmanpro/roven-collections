@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { adminFetch } from "../api";
+import { useAdminRequest } from "../use-admin-request";
 import { useToast } from "../toast";
 import { btnCls, btnSolidCls, cardCls, headingCls, labelCls } from "../ui";
 
@@ -20,6 +20,7 @@ const smBtn = `${btnCls} !min-h-[34px] !px-3 !py-1.5 !text-xs`;
 export function NewsPanel({ items: first, speed: firstSpeed, links, max, maxLetters }: { items: Item[]; speed: string; links: LinkOpt[]; max: number; maxLetters: number }) {
   const router = useRouter();
   const toast = useToast();
+  const { run } = useAdminRequest();
   const [items, setItems] = useState(first);
   const [speed, setSpeed] = useState<Speed>(SPEEDS.some((s) => s.id === firstSpeed) ? (firstSpeed as Speed) : "normal");
   const [text, setText] = useState("");
@@ -38,7 +39,7 @@ export function NewsPanel({ items: first, speed: firstSpeed, links, max, maxLett
     if (items.length >= max) return setErr(`You can keep up to ${max} items. Delete an old one first.`);
     if (busy) return;
     setBusy(true);
-    const r = await adminFetch<Item>("/api/v1/admin/news", { method: "POST", body: { text: t, link: link || null, live: liveNow } });
+    const r = await run<Item>("/api/v1/admin/news", { method: "POST", body: { text: t, link: link || null, live: liveNow } });
     setBusy(false);
     if (!r.ok) return setErr(r.message);
     setItems((cur) => [r.data, ...cur]);
@@ -50,7 +51,7 @@ export function NewsPanel({ items: first, speed: firstSpeed, links, max, maxLett
   async function save(i: Item, p: { text?: string; live?: boolean }, done?: string) {
     if (busy) return;
     setBusy(true);
-    const r = await adminFetch<Item>(`/api/v1/admin/news/${i.id}`, { method: "PATCH", body: p });
+    const r = await run<Item>(`/api/v1/admin/news/${i.id}`, { method: "PATCH", body: p });
     setBusy(false);
     if (!r.ok) return toast(r.message);
     patchLocal(i.id, r.data);
@@ -61,7 +62,7 @@ export function NewsPanel({ items: first, speed: firstSpeed, links, max, maxLett
   async function remove(i: Item) {
     if (busy) return;
     setBusy(true);
-    const r = await adminFetch(`/api/v1/admin/news/${i.id}`, { method: "DELETE" });
+    const r = await run(`/api/v1/admin/news/${i.id}`, { method: "DELETE" });
     setBusy(false);
     if (!r.ok) return toast(r.message);
     setItems((cur) => cur.filter((x) => x.id !== i.id));
@@ -76,7 +77,7 @@ export function NewsPanel({ items: first, speed: firstSpeed, links, max, maxLett
     [next[index], next[to]] = [next[to]!, next[index]!];
     setItems(next);
     setBusy(true);
-    const r = await adminFetch("/api/v1/admin/news/order", { method: "PUT", body: { ids: next.map((n) => n.id) } });
+    const r = await run("/api/v1/admin/news/order", { method: "PUT", body: { ids: next.map((n) => n.id) } });
     setBusy(false);
     if (!r.ok) { setItems(items); return toast(r.message); }
     router.refresh();
@@ -87,7 +88,7 @@ export function NewsPanel({ items: first, speed: firstSpeed, links, max, maxLett
     const before = speed;
     setSpeed(s);
     setBusy(true);
-    const r = await adminFetch("/api/v1/admin/settings/news_speed", { method: "PUT", body: { value: s } });
+    const r = await run("/api/v1/admin/settings/news_speed", { method: "PUT", body: { value: s } });
     setBusy(false);
     if (!r.ok) { setSpeed(before); return toast(r.message); }
     toast("Speed saved");

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { fmtPhone, telHref } from "@/lib/admin-format";
 import type { CustomerRow } from "@/server/admin-people-view";
-import { adminFetch } from "../api";
+import { useAdminRequest } from "../use-admin-request";
 import { useToast } from "../toast";
 import { btnCls, btnSolidCls, cardCls, headingCls, labelCls, rs } from "../ui";
 
@@ -21,6 +21,7 @@ const day = (iso: string | null) => (iso ? new Date(+new Date(iso) + 5 * 36e5).t
 export function CustomersTable({ rows, role }: { rows: CustomerRow[]; role: "admin" | "developer" | "seo" }) {
   const router = useRouter();
   const toast = useToast();
+  const { run } = useAdminRequest();
   const [items, setItems] = useState(rows);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("name");
@@ -52,7 +53,7 @@ export function CustomersTable({ rows, role }: { rows: CustomerRow[]; role: "adm
   async function erase() {
     if (!sel || busy) return;
     setBusy(true);
-    const r = await adminFetch(`/api/v1/admin/customers/${sel.id}`, { method: "DELETE" });
+    const r = await run(`/api/v1/admin/customers/${sel.id}`, { method: "DELETE" });
     setBusy(false);
     if (!r.ok) return toast(r.message);
     setItems((cur) => cur.filter((c) => c.id !== sel.id));

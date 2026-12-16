@@ -6,7 +6,7 @@ import { useState } from "react";
 import type { OrderStatus } from "@/generated/prisma/client";
 import { fmtMonth, fmtPhone, fmtPk, telHref } from "@/lib/admin-format";
 import type { OrderDetail } from "@/server/admin-orders-view";
-import { adminFetch } from "../api";
+import { useAdminRequest } from "../use-admin-request";
 import { useToast } from "../toast";
 import { Badge, STATUS_LABEL, btnCls, btnSolidCls, cardCls, headingCls, labelCls, rs } from "../ui";
 import { ADVANCE_LABEL, HISTORY_TEXT } from "./status";
@@ -20,6 +20,7 @@ const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((
 export function OrderDetailView({ o, canEdit, canSeePrivate }: { o: OrderDetail; canEdit: boolean; canSeePrivate: boolean }) {
   const router = useRouter();
   const toast = useToast();
+  const { run } = useAdminRequest();
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState<"cancelled" | "returned" | null>(null);
   const [charge, setCharge] = useState(o.deliveryCharge === null ? "" : String(o.deliveryCharge));
@@ -38,7 +39,7 @@ export function OrderDetailView({ o, canEdit, canSeePrivate }: { o: OrderDetail;
   async function patch(body: Record<string, unknown>, done: string) {
     if (busy) return false;
     setBusy(true);
-    const res = await adminFetch(`/api/v1/admin/orders/${o.id}`, { method: "PATCH", body });
+    const res = await run(`/api/v1/admin/orders/${o.id}`, { method: "PATCH", body });
     setBusy(false);
     if (!res.ok) { toast(res.message); return false; }
     toast(done);

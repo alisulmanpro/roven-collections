@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Check, WhatsAppIcon } from "./icons";
 import { ProductGallery } from "./product-gallery";
 import { colourways, formatPrice } from "@/lib/products";
+import { splitTags } from "@/lib/tags";
 import { orderSchema } from "@/lib/schemas";
 import type { ProductDetail } from "@/server/catalog";
 
@@ -95,7 +96,9 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
 
         <div className="mt-6">
           <ProductGallery images={product.images} name={product.name}>
-            {product.tag && <span className="absolute top-4 left-4 z-10 rounded-full bg-ink px-3 py-1 text-[11px] font-medium text-silver">{product.tag}</span>}
+            <div className="absolute top-4 left-4 z-10 flex max-w-[60%] flex-wrap gap-1.5">
+              {splitTags(product.tag).map((t) => <span key={t} className="rounded-full bg-ink px-3 py-1 text-[11px] font-medium text-silver">{t}</span>)}
+            </div>
             {off > 0 && (
               <span className="pop absolute top-4 right-4 z-10 flex size-[68px] flex-col items-center justify-center rounded-full bg-ink text-silver shadow-[0_8px_24px_rgba(0,0,0,.3)] ring-2 ring-silver/70" aria-label={`${off} percent off`}>
                 <span className="font-display text-2xl leading-none font-bold">{off}%</span>
