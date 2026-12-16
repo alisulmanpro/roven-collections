@@ -6,7 +6,7 @@ import { categories as staticCategories, filterProducts, staticProducts } from "
 import { watchLookSchema, type Category, type Product } from "@/lib/schemas";
 
 /** Cache tags. Admin APIs call revalidateTag() with these after a change. */
-export const TAG = { products: "products", categories: "categories", settings: "settings" } as const;
+export const TAG = { products: "products", categories: "categories", settings: "settings", news: "news" } as const;
 const ONE_HOUR = 3600;
 
 /** After an admin change: the next visitor gets fresh data at once (no stale copy). */
@@ -96,7 +96,7 @@ const cachedCategories = unstable_cache(
 );
 
 /** Settings the website is allowed to show. Nothing else is ever public. */
-export const PUBLIC_SETTINGS = ["announcement", "delivery_note"] as const;
+export const PUBLIC_SETTINGS = ["announcement", "delivery_note", "news_speed"] as const;
 
 const cachedSettings = unstable_cache(
   async () => {
@@ -105,6 +105,13 @@ const cachedSettings = unstable_cache(
   },
   ["catalog-settings"],
   { tags: [TAG.settings], revalidate: ONE_HOUR },
+);
+
+const cachedNews = unstable_cache(
+  async () =>
+    (await db().newsItem.findMany({ where: { live: true }, orderBy: [{ sortOrder: "asc" }, { id: "desc" }], select: { id: true, text: true, link: true } })),
+  ["catalog-news"],
+  { tags: [TAG.news], revalidate: 60 },
 );
 
 // ---- What the pages and APIs call -----------------------------------------------
@@ -132,6 +139,11 @@ export async function getCategories(): Promise<{ id: string; name: string }[]> {
     () => cachedCategories(),
     () => staticCategories.map((c) => ({ id: c.id, name: c.name })),
   );
+}
+
+/** Live news for the scrolling bar, in the order the admin set. Empty when nothing is live. */
+export async function getLiveNews(): Promise<{ id: number; text: string; link: string | null }[]> {
+  return orFallback(() => cachedNews(), () => []);
 }
 
 export async function getPublicSettings(): Promise<Record<string, string>> {
