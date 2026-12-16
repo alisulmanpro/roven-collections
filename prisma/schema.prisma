@@ -182,3 +182,62 @@ model OrderHistory {
   @@index([orderId])
   @@map("order_history")
 }
+
+enum Role {
+  admin
+  seo
+  developer
+}
+
+/// Team member. The id is the Supabase Auth user id.
+model Profile {
+  id        String   @id @db.Uuid
+  email     String   @unique
+  name      String
+  role      Role
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("profiles")
+}
+
+/// Fixed-window counters for rate limiting. Key is a hash, never a raw phone or IP.
+model RateLimit {
+  key         String   @id
+  windowStart DateTime @map("window_start")
+  count       Int
+
+  @@index([windowStart])
+  @@map("rate_limits")
+}
+
+/// Saved answers for POST calls that carry an Idempotency-Key header.
+model IdempotencyKey {
+  scope     String
+  key       String
+  /// HTTP status of the first answer, null while the first call is still running.
+  status    Int?
+  response  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([scope, key])
+  @@index([createdAt])
+  @@map("idempotency_keys")
+}
+
+/// Who changed what. Never holds phone numbers or addresses in `before` / `after`.
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    String?  @map("user_id") @db.Uuid
+  action    String
+  tableName String   @map("table_name")
+  rowId     String?  @map("row_id")
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([userId])
+  @@map("audit_log")
+}

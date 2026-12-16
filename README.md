@@ -60,6 +60,12 @@ Environment variables (Vercel's Supabase integration sets them with the `ROVEN_`
 
 All tables have Row Level Security turned on with no policies, so the Supabase REST API cannot read them. The site reads and writes through Prisma only.
 
+## API
+
+Route handlers live in `src/app/api/v1/`. Every handler is wrapped by `route()` from `src/server/api/handler.ts`, which gives the same rules to all APIs: Origin check on writes, login and role check, Zod validation (use `z.strictObject`), rate limits, one JSON error shape, `Cache-Control: no-store`. POST calls that must not run twice use `withIdempotency()`.
+
+Team login uses Supabase Auth with an httpOnly cookie. The first admin is created on the first build when `ROVEN_ADMIN_EMAIL` and `ROVEN_ADMIN_PASSWORD` are set (remove the password variable afterwards). Other env: `NEXT_PUBLIC_ROVEN_SUPABASE_URL`, `NEXT_PUBLIC_ROVEN_SUPABASE_PUBLISHABLE_KEY`, `ROVEN_SUPABASE_SERVICE_ROLE_KEY`.
+
 ## Deploy (Vercel)
 
 The site runs on Vercel (free plan) with the domain's DNS on Cloudflare. Connect the repository in Vercel and add the Supabase integration; the build command is the default `pnpm build`.

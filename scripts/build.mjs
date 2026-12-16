@@ -1,6 +1,6 @@
 // Build for Vercel and local use.
 // 1. generate the Prisma client
-// 2. if a database is configured: apply migrations and seed the catalogue
+// 2. if a database is configured: apply migrations, seed the catalogue, create the first admin
 // 3. next build
 import { spawnSync } from "node:child_process";
 
@@ -17,6 +17,7 @@ run("pnpm", ["exec", "prisma", "generate"]);
 if (hasDb) {
   run("pnpm", ["exec", "prisma", "migrate", "deploy"]);
   run("pnpm", ["exec", "tsx", "prisma/seed.ts"]);
+  run("pnpm", ["exec", "tsx", "prisma/ensure-admin.ts"]);
 } else {
   console.log("[build] no database URL set, skipping migrations and seed");
 }
