@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { adminFetch } from "../api";
+import { useAdminRequest } from "../use-admin-request";
 import { useToast } from "../toast";
 import { btnCls, btnSolidCls, cardCls, headingCls, labelCls } from "../ui";
 
@@ -17,6 +17,7 @@ const slugOf = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-")
 export function SettingsPanel({ name, view }: { name: string; view: View | null }) {
   const router = useRouter();
   const toast = useToast();
+  const { run } = useAdminRequest();
   const [ann, setAnn] = useState(view?.announcement || DEFAULT_ANN);
   const [note, setNote] = useState(view?.deliveryNote || DEFAULT_NOTE);
   const [cats, setCats] = useState<Cat[]>(view?.categories ?? []);
@@ -32,8 +33,8 @@ export function SettingsPanel({ name, view }: { name: string; view: View | null 
   async function saveText() {
     if (busy) return;
     setBusy(true);
-    const a = await adminFetch("/api/v1/admin/settings/announcement", { method: "PUT", body: { value: ann.trim() } });
-    const b = a.ok ? await adminFetch("/api/v1/admin/settings/delivery_note", { method: "PUT", body: { value: note.trim() } }) : a;
+    const a = await run("/api/v1/admin/settings/announcement", { method: "PUT", body: { value: ann.trim() } });
+    const b = a.ok ? await run("/api/v1/admin/settings/delivery_note", { method: "PUT", body: { value: note.trim() } }) : a;
     setBusy(false);
     toast(b.ok ? "Website text saved" : b.message);
   }
@@ -43,7 +44,7 @@ export function SettingsPanel({ name, view }: { name: string; view: View | null 
     if (!cur) return toast("Type your current password too");
     if (n < 10) return toast("Password needs at least 10 letters");
     setBusy(true);
-    const r = await adminFetch("/api/v1/auth/password", { method: "PUT", body: { currentPassword: cur, newPassword: pw } });
+    const r = await run("/api/v1/auth/password", { method: "PUT", body: { currentPassword: cur, newPassword: pw } });
     setBusy(false);
     if (!r.ok) return toast(r.message);
     setCur(""); setPw("");
@@ -60,14 +61,14 @@ export function SettingsPanel({ name, view }: { name: string; view: View | null 
     const v = value.trim();
     if (v === c.name) return;
     if (v.length < 2) { setCats((x) => x.map((k) => (k.id === c.id ? { ...k, name: c.name } : k))); return toast("A category name needs at least 2 letters"); }
-    const r = await adminFetch(`/api/v1/admin/categories/${c.id}`, { method: "PATCH", body: { name: v } });
+    const r = await run(`/api/v1/admin/categories/${c.id}`, { method: "PATCH", body: { name: v } });
     if (!r.ok) { setCats((x) => x.map((k) => (k.id === c.id ? { ...k, name: c.name } : k))); return toast(r.message); }
     setCats((x) => x.map((k) => (k.id === c.id ? { ...k, name: v } : k)));
     toast("Category renamed");
   }
   async function delCat(c: Cat) {
     if (c.products > 0) return toast(`Move the ${c.products} products out of ${c.name} first`);
-    const r = await adminFetch(`/api/v1/admin/categories/${c.id}`, { method: "DELETE" });
+    const r = await run(`/api/v1/admin/categories/${c.id}`, { method: "DELETE" });
     if (!r.ok) return toast(r.message);
     setCats((x) => x.filter((k) => k.id !== c.id));
     toast("Category deleted");
@@ -78,7 +79,7 @@ export function SettingsPanel({ name, view }: { name: string; view: View | null 
     if (cats.some((c) => c.name.toLowerCase() === v.toLowerCase())) return toast("This category already exists");
     const slug = slugOf(v);
     if (!slug) return toast("Use letters or numbers in the name");
-    const r = await adminFetch<Cat>("/api/v1/admin/categories", { method: "POST", body: { name: v, slug, sortOrder: cats.length } });
+    const r = await run<Cat>("/api/v1/admin/categories", { method: "POST", body: { name: v, slug, sortOrder: cats.length } });
     if (!r.ok) return toast(r.message);
     setCats((x) => [...x, { id: r.data.id, name: r.data.name, slug: r.data.slug, products: 0 }]);
     setNewCat("");

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatPrice } from "@/lib/products";
+import { splitTags } from "@/lib/tags";
 import type { ProductSummary } from "@/server/catalog";
 import { ProductImage } from "./product-image";
 
@@ -14,7 +15,9 @@ export function ProductCard({ product, index = 0, priority = false }: { product:
   return (
     <article data-reveal style={{ "--d": `${(index % 4) * 0.06}s` } as React.CSSProperties} className="group flex flex-col overflow-hidden rounded-[22px] border border-line bg-white transition-all duration-500 hover:-translate-y-1.5 hover:border-ink hover:shadow-[0_22px_40px_-26px_rgba(0,0,0,.5)]">
       <Link href={href} aria-label={`${product.name}, ${formatPrice(product.price)}`} className="relative block h-[290px] overflow-hidden bg-card">
-        {product.tag && <span className="absolute top-3.5 left-3.5 z-10 rounded-full bg-ink px-3 py-1.5 text-[10px] font-bold tracking-[.2em] text-white uppercase">{product.tag}</span>}
+        <div className="absolute top-3.5 left-3.5 z-10 flex max-w-[60%] flex-wrap gap-1.5">
+          {splitTags(product.tag).map((t) => <span key={t} className="rounded-full bg-ink px-3 py-1.5 text-[10px] font-bold tracking-[.2em] text-white uppercase">{t}</span>)}
+        </div>
         {off > 0 && (
           <span className="absolute top-3.5 right-3.5 z-10 flex size-[54px] flex-col items-center justify-center rounded-full bg-ink font-display leading-none font-bold text-white ring-[1.5px] ring-silver" aria-label={`${off} percent off`}>
             <span className="text-[22px]">{off}%</span><span className="text-[10px] tracking-[.2em]">OFF</span>

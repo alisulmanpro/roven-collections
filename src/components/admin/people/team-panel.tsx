@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { adminFetch } from "../api";
+import { useAdminRequest } from "../use-admin-request";
 import { useToast } from "../toast";
 import { btnCls, btnSolidCls, cardCls, headingCls, labelCls } from "../ui";
 
@@ -20,6 +20,7 @@ const badge: Record<Role, string> = { admin: "border-[#0b0b0b] bg-[#0b0b0b] text
 export function TeamPanel({ members, meId }: { members: Member[]; meId: string }) {
   const router = useRouter();
   const toast = useToast();
+  const { run } = useAdminRequest();
   const [team, setTeam] = useState(members);
   const [nName, setNName] = useState("");
   const [nEmail, setNEmail] = useState("");
@@ -35,7 +36,7 @@ export function TeamPanel({ members, meId }: { members: Member[]; meId: string }
   async function change(m: Member, body: { role?: Role; active?: boolean }, done: string) {
     if (busy) return;
     setBusy(true);
-    const r = await adminFetch(`/api/v1/admin/users/${m.id}`, { method: "PATCH", body });
+    const r = await run(`/api/v1/admin/users/${m.id}`, { method: "PATCH", body });
     setBusy(false);
     if (!r.ok) return toast(r.message);
     patch(m.id, body);
@@ -51,7 +52,7 @@ export function TeamPanel({ members, meId }: { members: Member[]; meId: string }
     if (team.some((m) => m.email === email)) return setErr("This email is already on the team.");
     if (busy) return;
     setBusy(true);
-    const r = await adminFetch<{ user: Member; temporaryPassword: string }>("/api/v1/admin/users", { method: "POST", body: { name, email, role: nRole } });
+    const r = await run<{ user: Member; temporaryPassword: string }>("/api/v1/admin/users", { method: "POST", body: { name, email, role: nRole } });
     setBusy(false);
     if (!r.ok) return setErr(r.message);
     setTeam((cur) => [...cur, { id: r.data.user.id, name: r.data.user.name, email: r.data.user.email, role: r.data.user.role, active: r.data.user.active }]);
@@ -64,7 +65,7 @@ export function TeamPanel({ members, meId }: { members: Member[]; meId: string }
   async function remove() {
     if (!del || busy) return;
     setBusy(true);
-    const r = await adminFetch(`/api/v1/admin/users/${del.id}`, { method: "DELETE" });
+    const r = await run(`/api/v1/admin/users/${del.id}`, { method: "DELETE" });
     setBusy(false);
     if (!r.ok) { setDel(null); return toast(r.message); }
     setTeam((cur) => cur.filter((m) => m.id !== del.id));

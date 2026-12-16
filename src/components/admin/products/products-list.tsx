@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { ProductListRow } from "@/server/admin-products-view";
-import { adminFetch } from "../api";
+import { useAdminRequest } from "../use-admin-request";
 import { useToast } from "../toast";
 import { btnCls, btnSolidCls, cardCls, headingCls, labelCls, rs } from "../ui";
 
@@ -13,6 +13,7 @@ const td = "border-b border-[#efefef] px-4 py-3.5 align-middle";
 const smBtn = `${btnCls} !min-h-[34px] !px-3 !py-1.5 !text-xs`;
 const inputCls = "min-h-[42px] w-full rounded-[10px] border border-[#d2d2d2] bg-white px-3.5 py-2.5 text-sm outline-none transition hover:border-[#8a8a8a] focus:border-[#0b0b0b]";
 const seg = (on: boolean) => `min-h-10 cursor-pointer whitespace-nowrap rounded-lg px-4 text-[13px] font-medium transition ${on ? "bg-[#0b0b0b] text-white" : "text-[#4a4a4a] hover:bg-[#ececec]"}`;
+const delCls = `${smBtn} !border-[#d00000] !bg-[#d00000] !text-white hover:!bg-[#a80000]`;
 const tabs = "inline-flex gap-1 rounded-xl bg-[#ebebeb] p-1";
 
 type Sort = "name" | "price" | "stock";
@@ -43,12 +44,14 @@ function Thumb({ src, size, logo }: { src: string | null; size: number; logo: nu
 export function ProductsList({ rows, canEdit }: { rows: ProductListRow[]; canEdit: boolean }) {
   const router = useRouter();
   const toast = useToast();
+  const { run } = useAdminRequest();
   const [items, setItems] = useState(rows);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("name");
   const [filter, setFilter] = useState<Filter>("all");
   const [view, setView] = useState<"list" | "grid">("list");
   const [busy, setBusy] = useState<number | null>(null);
+  const [toDelete, setToDelete] = useState<ProductListRow | null>(null);
 
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -60,11 +63,24 @@ export function ProductsList({ rows, canEdit }: { rows: ProductListRow[]; canEdi
   async function flip(p: ProductListRow) {
     if (busy) return;
     setBusy(p.id);
-    const res = await adminFetch(`/api/v1/admin/products/${p.id}`, { method: "PATCH", body: { active: !p.active } });
+    const res = await run(`/api/v1/admin/products/${p.id}`, { method: "PATCH", body: { active: !p.active } });
     setBusy(null);
     if (!res.ok) return toast(res.message);
     setItems((cur) => cur.map((x) => (x.id === p.id ? { ...x, active: !p.active } : x)));
     toast(`${p.name} ${p.active ? "is now hidden" : "is now on the website"}`);
+    router.refresh();
+  }
+
+  async function remove(p: ProductListRow) {
+    if (busy) return;
+    setBusy(p.id);
+    const res = await run<{ deleted: boolean; hidden: boolean }>(`/api/v1/admin/products/${p.id}`, { method: "DELETE" });
+    setBusy(null);
+    setToDelete(null);
+    if (!res.ok) return toast(res.message);
+    if (res.data.hidden) setItems((cur) => cur.map((x) => (x.id === p.id ? { ...x, active: false } : x)));
+    else setItems((cur) => cur.filter((x) => x.id !== p.id));
+    toast(res.data.hidden ? `${p.name} has orders, so it is hidden instead` : `${p.name} deleted`);
     router.refresh();
   }
 
@@ -111,12 +127,15 @@ export function ProductsList({ rows, canEdit }: { rows: ProductListRow[]; canEdi
                 {shown.map((p) => (
                   <tr key={p.id} className="transition-colors hover:[&>td]:bg-[#f7f7f7]">
                     <td className={`${td} w-[72px]`}><Thumb src={p.image} size={52} logo={30} /></td>
-                    <td className={td}><Link href={`/admin/products/${p.id}`} className="font-semibold">{p.name}</Link><div className="text-xs text-[#6e6e6e]">{p.gender}</div></td>
+                    <td className={td}><span className="font-semibold">{p.name}</span></td>
                     <td className={td}>{p.category ?? "None"}</td>
                     <td className={`${td} whitespace-nowrap`}>{price(p)}{p.oldPrice ? <s className="ml-2 text-xs text-[#6e6e6e]">{rs(p.oldPrice)}</s> : null}</td>
                     <td className={td}>{stockBadge(p.stock)}</td>
                     <td className={td}><Switch on={p.active} disabled={!canEdit || busy === p.id} label={`Show ${p.name} on the website`} onClick={() => flip(p)} /></td>
-                    <td className={`${td} text-right`}><Link href={`/admin/products/${p.id}`} className={smBtn}>Edit</Link></td>
+                    <td className={`${td} whitespace-nowrap text-right`}>
+                      <Link href={`/admin/products/${p.id}`} className={smBtn}>Edit</Link>
+                      {canEdit && <button type="button" disabled={busy === p.id} onClick={() => setToDelete(p)} className={`${delCls} ml-2 disabled:opacity-60`}>Delete</button>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -133,12 +152,29 @@ export function ProductsList({ rows, canEdit }: { rows: ProductListRow[]; canEdi
                 <Switch on={p.active} disabled={!canEdit || busy === p.id} label={`Show ${p.name} on the website`} onClick={() => flip(p)} />
               </div>
               <div className="mt-1 mb-3 text-[13px] text-[#6e6e6e]">{price(p)} · {p.stock === 0 ? "Out of stock" : `${p.stock} in stock`}</div>
-              <Link href={`/admin/products/${p.id}`} className={`${smBtn} w-full`}>Edit product</Link>
+              <div className="flex gap-2">
+                <Link href={`/admin/products/${p.id}`} className={`${smBtn} flex-1`}>Edit</Link>
+                {canEdit && <button type="button" disabled={busy === p.id} onClick={() => setToDelete(p)} className={`${delCls} flex-1 disabled:opacity-60`}>Delete</button>}
+              </div>
             </div>
           ))}
         </div>
       )}
       <p className="mt-[18px] text-[13px] text-[#6e6e6e]">A product that already has orders cannot be deleted. It is hidden instead.</p>
+
+      {toDelete && (
+        <>
+          <button type="button" aria-label="Close" className="fixed inset-0 z-40 cursor-default bg-black/45" onClick={() => setToDelete(null)} />
+          <div role="dialog" aria-label={`Delete ${toDelete.name}?`} className="fixed top-[140px] left-1/2 z-50 w-[min(440px,92vw)] -translate-x-1/2 rounded-2xl bg-white p-[26px] shadow-[0_30px_80px_rgba(0,0,0,.35)]">
+            <h2 className={`${headingCls} mb-2.5 text-[26px]`}>Delete {toDelete.name}?</h2>
+            <p className="mb-[22px] text-sm leading-[1.55] text-[#4a4a4a]">If it has orders, it cannot be deleted. It is hidden from the website instead and stays in your order history. If it never had orders, it is removed for good.</p>
+            <div className="flex flex-wrap justify-end gap-2.5">
+              <button type="button" className={btnCls} onClick={() => setToDelete(null)}>Keep it</button>
+              <button type="button" disabled={busy !== null} className={`${btnCls} !border-[#d00000] !bg-[#d00000] !text-white hover:!bg-[#a80000]`} onClick={() => remove(toDelete)}>Delete</button>
+            </div>
+          </div>
+        </>
+      )}
     </>
   );
 }

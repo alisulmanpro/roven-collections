@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import type { OrderStatus } from "@/generated/prisma/client";
 import { fmtPhone, fmtPk, telHref } from "@/lib/admin-format";
 import type { OrderRow } from "@/server/admin-orders-view";
-import { adminFetch } from "../api";
+import { useAdminRequest } from "../use-admin-request";
 import { useToast } from "../toast";
 import { Badge, STATUS_LABEL, btnCls, btnSolidCls, cardCls, headingCls, labelCls, rs } from "../ui";
 import { ADVANCE_LABEL, orderPath } from "./status";
@@ -33,6 +33,7 @@ type Props = {
 export function OrdersTable({ rows, counts, status, q, page, pages, total, canEdit }: Props) {
   const router = useRouter();
   const toast = useToast();
+  const { run } = useAdminRequest();
   const [search, setSearch] = useState(q);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [openId, setOpenId] = useState<string | null>(null);
@@ -60,7 +61,7 @@ export function OrdersTable({ rows, counts, status, q, page, pages, total, canEd
   async function setStatusFor(ids: string[], to: OrderStatus, verb: string) {
     if (busy || ids.length === 0) return;
     setBusy(true);
-    const res = await adminFetch<{ updated: string[]; failed: { orderNo: string; message: string }[] }>("/api/v1/admin/orders", { method: "PATCH", body: { ids, status: to } });
+    const res = await run<{ updated: string[]; failed: { orderNo: string; message: string }[] }>("/api/v1/admin/orders", { method: "PATCH", body: { ids, status: to } });
     setBusy(false);
     if (!res.ok) return toast(res.message);
     const { updated, failed } = res.data;

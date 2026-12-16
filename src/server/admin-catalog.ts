@@ -89,7 +89,7 @@ export async function createProduct(input: NewProduct, user: SessionUser) {
   const created = await orConflict(
     () =>
       db().product.create({
-        data: { ...rest, slug, no, look: look ?? { accent: "#d9b36c", dial: "#141414", ink: "#f4f1ea" } },
+        data: { ...rest, slug, no, look: look ?? { accent: "#d1d1d1", dial: "#141414", ink: "#f1f1f1" } },
         include,
       }),
     "A product with this web address already exists.",

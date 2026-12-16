@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AdminQueryProvider } from "@/components/admin/query-provider";
 import { ToastProvider } from "@/components/admin/toast";
 import { MobileDrawer } from "@/components/admin/mobile-drawer";
 import { SidebarBody } from "@/components/admin/sidebar";
@@ -19,6 +20,7 @@ export default async function PanelLayout({ children, topbar }: { children: Reac
   const badges = waiting ? { orders: waiting } : undefined;
 
   return (
+    <AdminQueryProvider>
     <ToastProvider>
     <div className="flex h-dvh overflow-hidden">
       <aside className="hidden h-full w-[248px] shrink-0 lg:block">
@@ -33,5 +35,6 @@ export default async function PanelLayout({ children, topbar }: { children: Reac
       </main>
     </div>
     </ToastProvider>
+    </AdminQueryProvider>
   );
 }

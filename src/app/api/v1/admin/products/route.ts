@@ -30,7 +30,7 @@ export const productFields = {
   oldPrice: price,
   costPrice: price,
   description: z.string().trim().max(2000).nullable(),
-  tag: z.string().trim().max(24).nullable(),
+  tag: z.string().trim().max(80).nullable(),
   active: z.boolean(),
   look: watchLookSchema,
   categoryId: z.number().int().min(1).nullable(),

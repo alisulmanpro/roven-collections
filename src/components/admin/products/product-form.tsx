@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { LuX } from "react-icons/lu";
+import { joinTags, MAX_TAGS, MAX_TAG_LENGTH, splitTags } from "@/lib/tags";
 import type { ProductEditData } from "@/server/admin-products-view";
-import { adminFetch } from "../api";
+import { useAdminRequest } from "../use-admin-request";
 import { useToast } from "../toast";
 import { btnCls, btnSolidCls, cardCls, headingCls, labelCls } from "../ui";
 import { ProductPreview } from "./product-preview";
@@ -14,7 +16,7 @@ type Photo = { key: string; id?: number; url: string; file?: File };
 type Colour = { key: string; id?: number; name: string; hex: string; stock: number };
 type Props = { mode: "new" | "edit"; product?: ProductEditData; categories: { id: number; name: string }[]; role: Role };
 
-const TABS = ["Details", "Photos", "Colours", "SEO"] as const;
+const ALL_TABS = ["Details", "Photos", "Colours", "SEO"] as const;
 const MAX_PHOTOS = 8;
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 const inputCls = "min-h-[42px] w-full rounded-[10px] border border-[#d2d2d2] bg-[#fafafa] px-3.5 py-2.5 text-sm outline-none transition hover:border-[#8a8a8a] focus:border-[#0b0b0b] focus:bg-white disabled:cursor-not-allowed disabled:opacity-60";
@@ -30,10 +32,16 @@ const fromProduct = (p?: ProductEditData) => ({
   colours: (p?.colours ?? []).map<Colour>((c) => ({ key: key(), id: c.id, name: c.name, hex: c.hex ?? "#9a9a9a", stock: c.stock })),
 });
 
-function Field({ label, id, children, hint }: { label: string; id: string; children: React.ReactNode; hint?: string }) {
+/** Maps the chosen category to the product's gender, which the website still uses for search. */
+const genderFor = (categoryName: string | undefined, fallback: string) => {
+  const n = (categoryName ?? "").toLowerCase();
+  return n.includes("women") ? "women" : n.includes("unisex") ? "unisex" : /\bmen\b/.test(n) ? "men" : fallback;
+};
+
+function Field({ label, id, children, hint, required }: { label: string; id: string; children: React.ReactNode; hint?: string; required?: boolean }) {
   return (
     <div className="min-w-0 flex-[1_1_220px]">
-      <label className={`${labelCls} mb-1.5 block`} htmlFor={id}>{label}</label>
+      <label className={`${labelCls} mb-1.5 block`} htmlFor={id}>{label}{required && <span className="ml-0.5 text-[#d00000]" aria-hidden="true">*</span>}</label>
       {children}
       {hint && <p className="mt-1.5 text-xs text-[#6e6e6e]">{hint}</p>}
     </div>
@@ -43,21 +51,25 @@ function Field({ label, id, children, hint }: { label: string; id: string; child
 export function ProductForm({ mode, product, categories, role }: Props) {
   const router = useRouter();
   const toast = useToast();
+  const { run } = useAdminRequest();
   const lockMain = role !== "admin";
   const lockAll = role === "developer";
-  const [base, setBase] = useState(product);
+  const base = product;
   const init = fromProduct(product);
 
-  const [tab, setTab] = useState<(typeof TABS)[number]>(role === "seo" ? "SEO" : "Details");
+  const TABS = ALL_TABS.filter((t) => t !== "SEO" || role !== "developer");
+  const [tab, setTab] = useState<(typeof ALL_TABS)[number]>(role === "seo" ? "SEO" : "Details");
   const [name, setName] = useState(product?.name ?? "");
   const [kind, setKind] = useState(product?.kind ?? "");
-  const [gender, setGender] = useState(product?.gender ?? "men");
   const [categoryId, setCategoryId] = useState<number | null>(product?.categoryId ?? null);
   const [desc, setDesc] = useState(product?.description ?? "");
   const [price, setPrice] = useState(product?.price?.toString() ?? "");
   const [oldPrice, setOldPrice] = useState(product?.oldPrice?.toString() ?? "");
   const [costPrice, setCostPrice] = useState(product?.costPrice?.toString() ?? "");
-  const [tag, setTag] = useState(product?.tag ?? "");
+  const [tags, setTags] = useState<string[]>(splitTags(product?.tag));
+  const [tagText, setTagText] = useState("");
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  const [dropOver, setDropOver] = useState(false);
   const [active, setActive] = useState(product?.active ?? true);
   const [seoTitle, setSeoTitle] = useState(product?.seoTitle ?? "");
   const [seoDesc, setSeoDesc] = useState(product?.seoDescription ?? "");
@@ -70,6 +82,23 @@ export function ProductForm({ mode, product, categories, role }: Props) {
 
   const priceN = toInt(price);
   const oldN = toInt(oldPrice);
+  const off = priceN !== null && oldN !== null && oldN > priceN ? Math.round((1 - priceN / oldN) * 100) : 0;
+  const setDiscount = (text: string) => {
+    const pct = parseInt(digits(text), 10);
+    if (!pct || priceN === null) return setOldPrice("");
+    setOldPrice(String(Math.round(priceN / (1 - Math.min(pct, 90) / 100))));
+  };
+  function addTag(raw: string) {
+    const parts = raw.split(",").map((t) => t.trim().toUpperCase().slice(0, MAX_TAG_LENGTH)).filter(Boolean);
+    if (!parts.length) return setTagText("");
+    const next = [...tags];
+    for (const t of parts) {
+      if (next.length >= MAX_TAGS) { toast(`Up to ${MAX_TAGS} tags`); break; }
+      if (!next.includes(t)) next.push(t);
+    }
+    setTags(next);
+    setTagText("");
+  }
   const totalStock = colours.reduce((a, c) => a + c.stock, 0);
 
   function addFiles(list: FileList | null) {
@@ -84,6 +113,22 @@ export function ProductForm({ mode, product, categories, role }: Props) {
     setPhotos(next);
     if (fileRef.current) fileRef.current.value = "";
   }
+  const dropPhoto = (e: React.DragEvent, targetKey?: string) => {
+    e.preventDefault();
+    setDropOver(false);
+    if (role !== "admin") return;
+    if (dragKey && targetKey) {
+      setPhotos((cur) => {
+        const from = cur.findIndex((p) => p.key === dragKey);
+        const to = cur.findIndex((p) => p.key === targetKey);
+        if (from < 0 || to < 0 || from === to) return cur;
+        const a = [...cur];
+        a.splice(to, 0, a.splice(from, 1)[0]!);
+        return a;
+      });
+      setDragKey(null);
+    } else if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  };
   const movePhoto = (i: number, d: number) => setPhotos((cur) => {
     const j = i + d;
     if (j < 0 || j >= cur.length) return cur;
@@ -105,17 +150,17 @@ export function ProductForm({ mode, product, categories, role }: Props) {
     const keepCols = new Set(colours.flatMap((c) => (c.id ? [c.id] : [])));
     for (const c of base?.colours ?? []) {
       if (!keepCols.has(c.id)) {
-        const r = await adminFetch(`/api/v1/admin/products/${id}/colours/${c.id}`, { method: "DELETE" });
+        const r = await run(`/api/v1/admin/products/${id}/colours/${c.id}`, { method: "DELETE" });
         if (!r.ok) return r.message;
       }
     }
     for (const c of colours) {
       const was = base?.colours.find((x) => x.id === c.id);
       if (!c.id) {
-        const r = await adminFetch(`/api/v1/admin/products/${id}/colours`, { method: "POST", body: { name: c.name, hex: c.hex, stock: c.stock } });
+        const r = await run(`/api/v1/admin/products/${id}/colours`, { method: "POST", body: { name: c.name, hex: c.hex, stock: c.stock } });
         if (!r.ok) return r.message;
       } else if (was && (was.name !== c.name || was.stock !== c.stock)) {
-        const r = await adminFetch(`/api/v1/admin/products/${id}/colours/${c.id}`, { method: "PATCH", body: { name: c.name, stock: c.stock } });
+        const r = await run(`/api/v1/admin/products/${id}/colours/${c.id}`, { method: "PATCH", body: { name: c.name, stock: c.stock } });
         if (!r.ok) return r.message;
       }
     }
@@ -123,7 +168,7 @@ export function ProductForm({ mode, product, categories, role }: Props) {
     const keepImgs = new Set(photos.flatMap((p) => (p.id ? [p.id] : [])));
     for (const i of base?.images ?? []) {
       if (!keepImgs.has(i.id)) {
-        const r = await adminFetch(`/api/v1/admin/products/${id}/images/${i.id}`, { method: "DELETE" });
+        const r = await run(`/api/v1/admin/products/${id}/images/${i.id}`, { method: "DELETE" });
         if (!r.ok) return r.message;
       }
     }
@@ -131,7 +176,7 @@ export function ProductForm({ mode, product, categories, role }: Props) {
     for (const p of photos) {
       if (p.id) { ids.set(p.key, p.id); continue; }
       if (!p.file) continue;
-      const up = await adminFetch<{ path: string; uploadUrl: string; method: string; headers: Record<string, string> }>(`/api/v1/admin/products/${id}/images/upload-url`, { method: "POST", body: { contentType: p.file.type, size: p.file.size } });
+      const up = await run<{ path: string; uploadUrl: string; method: string; headers: Record<string, string> }>(`/api/v1/admin/products/${id}/images/upload-url`, { method: "POST", body: { contentType: p.file.type, size: p.file.size } });
       if (!up.ok) return up.message;
       try {
         const put = await fetch(up.data.uploadUrl, { method: up.data.method, headers: up.data.headers, body: p.file });
@@ -139,13 +184,13 @@ export function ProductForm({ mode, product, categories, role }: Props) {
       } catch {
         return "No connection while uploading a photo.";
       }
-      const saved = await adminFetch<{ id: number }>(`/api/v1/admin/products/${id}/images`, { method: "POST", body: { path: up.data.path } });
+      const saved = await run<{ id: number }>(`/api/v1/admin/products/${id}/images`, { method: "POST", body: { path: up.data.path } });
       if (!saved.ok) return saved.message;
       ids.set(p.key, saved.data.id);
     }
     const order = photos.flatMap((p) => (ids.has(p.key) ? [ids.get(p.key)!] : []));
     if (order.length > 0) {
-      const r = await adminFetch(`/api/v1/admin/products/${id}/images`, { method: "PATCH", body: { items: order.map((pid, i) => ({ id: pid, sortOrder: i })) } });
+      const r = await run(`/api/v1/admin/products/${id}/images`, { method: "PATCH", body: { items: order.map((pid, i) => ({ id: pid, sortOrder: i })) } });
       if (!r.ok) return r.message;
     }
     return null;
@@ -161,16 +206,16 @@ export function ProductForm({ mode, product, categories, role }: Props) {
     setBusy(true);
     const seo = { seoTitle: seoTitle.trim() || null, seoDescription: seoDesc.trim() || null };
     const fields = role === "admin"
-      ? { name: name.trim(), kind: kind.trim(), gender, categoryId, description: desc.trim() || null, price: priceN, oldPrice: oldN, costPrice: toInt(costPrice), tag: tag.trim() || null, active, ...seo }
+      ? { name: name.trim(), kind: kind.trim(), gender: genderFor(categories.find((c) => c.id === categoryId)?.name, product?.gender ?? "unisex"), categoryId, description: desc.trim() || null, price: priceN, oldPrice: oldN, costPrice: toInt(costPrice), tag: joinTags(tags), active, ...seo }
       : seo;
 
     let id = product?.id;
     if (mode === "new") {
-      const r = await adminFetch<{ id: number }>("/api/v1/admin/products", { method: "POST", body: fields });
+      const r = await run<{ id: number }>("/api/v1/admin/products", { method: "POST", body: fields });
       if (!r.ok) { setBusy(false); return toast(r.message); }
       id = r.data.id;
     } else {
-      const r = await adminFetch(`/api/v1/admin/products/${id}`, { method: "PATCH", body: fields });
+      const r = await run(`/api/v1/admin/products/${id}`, { method: "PATCH", body: fields });
       if (!r.ok) { setBusy(false); return toast(r.message); }
     }
     if (role === "admin" && id) {
@@ -179,30 +224,20 @@ export function ProductForm({ mode, product, categories, role }: Props) {
         setBusy(false);
         toast(`Saved, but: ${problem}`);
         if (mode === "new") router.replace(`/admin/products/${id}`);
+        else router.refresh();
         return;
       }
     }
     setBusy(false);
-    if (mode === "new") {
-      toast("Product added. The website shows it now.");
-      router.replace(`/admin/products/${id}`);
-      return;
-    }
-    const fresh = await adminFetch<ProductEditData>(`/api/v1/admin/products/${id}`);
-    if (fresh.ok) {
-      setBase(fresh.data);
-      const f = fromProduct(fresh.data);
-      setPhotos(f.photos);
-      setColours(f.colours);
-    }
-    toast("Product saved. The website shows it now.");
+    toast(mode === "new" ? "Product added. The website shows it now." : "Product saved. The website shows it now.");
+    router.push("/admin/products");
     router.refresh();
   }
 
   async function remove() {
     if (!product || busy) return;
     setBusy(true);
-    const r = await adminFetch<{ deleted: boolean; hidden: boolean }>(`/api/v1/admin/products/${product.id}`, { method: "DELETE" });
+    const r = await run<{ deleted: boolean; hidden: boolean }>(`/api/v1/admin/products/${product.id}`, { method: "DELETE" });
     setBusy(false);
     if (!r.ok) return toast(r.message);
     toast(r.data.hidden ? "Product hidden from the website" : "Product deleted");
@@ -227,16 +262,11 @@ export function ProductForm({ mode, product, categories, role }: Props) {
               <section className={cardCls}>
                 {cardTitle("Details")}
                 <div className="flex flex-wrap gap-4">
-                  <Field label="Name" id="pf-name"><input id="pf-name" className={inputCls} value={name} disabled={lockMain} placeholder="e.g. Roven Classic" maxLength={80} onChange={(e) => setName(e.target.value)} /></Field>
+                  <Field label="Name" id="pf-name" required><input id="pf-name" className={inputCls} value={name} disabled={lockMain} placeholder="e.g. Roven Classic" maxLength={80} onChange={(e) => setName(e.target.value)} /></Field>
                   <Field label="Web address (slug)" id="pf-slug"><input id="pf-slug" className={inputCls} readOnly disabled value={product?.slug ?? slugOf(name)} /></Field>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-4">
-                  <Field label="Kind" id="pf-kind"><input id="pf-kind" className={inputCls} value={kind} disabled={lockMain} placeholder="e.g. Two-tone, black dial" maxLength={80} onChange={(e) => setKind(e.target.value)} /></Field>
-                  <Field label="Gender" id="pf-gender">
-                    <select id="pf-gender" className={inputCls} value={gender} disabled={lockMain} onChange={(e) => setGender(e.target.value)}>
-                      <option value="men">Men</option><option value="women">Women</option><option value="unisex">Unisex</option>
-                    </select>
-                  </Field>
+                  <Field label="Kind" id="pf-kind" required><input id="pf-kind" className={inputCls} value={kind} disabled={lockMain} placeholder="e.g. Two-tone, black dial" maxLength={80} onChange={(e) => setKind(e.target.value)} /></Field>
                   <Field label="Category" id="pf-cat">
                     <select id="pf-cat" className={inputCls} value={categoryId ?? ""} disabled={lockMain} onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : null)}>
                       <option value="">None</option>
@@ -252,6 +282,7 @@ export function ProductForm({ mode, product, categories, role }: Props) {
                 <div className="flex flex-wrap gap-4">
                   <Field label="Price (Rs)" id="pf-price"><input id="pf-price" inputMode="numeric" className={inputCls} value={price} disabled={lockMain} placeholder="3599" onChange={(e) => setPrice(digits(e.target.value))} /></Field>
                   <Field label="Old price (Rs)" id="pf-old"><input id="pf-old" inputMode="numeric" className={inputCls} value={oldPrice} disabled={lockMain} placeholder="4499" onChange={(e) => setOldPrice(digits(e.target.value))} /></Field>
+                  <Field label="Discount (%)" id="pf-off" hint={priceN === null ? "Type the price first." : "Works out the old price for you."}><input id="pf-off" inputMode="numeric" className={inputCls} value={off ? String(off) : ""} disabled={lockMain || priceN === null} placeholder="20" onChange={(e) => setDiscount(e.target.value)} /></Field>
                   {role === "admin" && <Field label="Cost price (Rs)" id="pf-cost"><input id="pf-cost" inputMode="numeric" className={inputCls} value={costPrice} placeholder="0" onChange={(e) => setCostPrice(digits(e.target.value))} /></Field>}
                 </div>
                 <p className="mt-3 text-xs text-[#6e6e6e]">Leave the price empty for &quot;price on request&quot;. Cost price is hidden from the SEO and developer roles.</p>
@@ -260,15 +291,20 @@ export function ProductForm({ mode, product, categories, role }: Props) {
           )}
 
           {tab === "Photos" && (
-            <section className={cardCls}>
+            <section
+              className={`${cardCls} transition ${dropOver ? "!border-[#0b0b0b] !bg-[#f4f4f4]" : ""}`}
+              onDragOver={(e) => { if (role === "admin") { e.preventDefault(); if (!dragKey) setDropOver(true); } }}
+              onDragLeave={() => setDropOver(false)}
+              onDrop={(e) => dropPhoto(e)}
+            >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 className={`${headingCls} text-2xl`}>Photos</h2>
-                <span className="text-[13px] text-[#6e6e6e]">{photos.length} of {MAX_PHOTOS} · the first photo is the main one</span>
+                <span className="text-[13px] text-[#6e6e6e]">{photos.length} of {MAX_PHOTOS} · drag to change the order, the first is the main one</span>
               </div>
               {photos.length === 0 && <p className="mb-3.5 text-[13px] text-[#6e6e6e]">No photos yet. The logo shows on the website until you add one.</p>}
               <div className="flex flex-wrap gap-4">
                 {photos.map((p, i) => (
-                  <div key={p.key} className="w-[150px] flex-none">
+                  <div key={p.key} draggable={role === "admin"} onDragStart={() => setDragKey(p.key)} onDragEnd={() => setDragKey(null)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.stopPropagation(); dropPhoto(e, p.key); }} className={`w-[150px] flex-none ${role === "admin" ? "cursor-grab active:cursor-grabbing" : ""} ${dragKey === p.key ? "opacity-40" : ""}`}>
                     <div className="relative size-[150px] overflow-hidden rounded-xl bg-[linear-gradient(145deg,#f4f4f4,#cfcfcf)]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={p.url} alt="" className="size-full object-cover" />
@@ -287,7 +323,7 @@ export function ProductForm({ mode, product, categories, role }: Props) {
                   <>
                     <input ref={fileRef} type="file" accept={TYPES.join(",")} multiple hidden onChange={(e) => addFiles(e.target.files)} />
                     <button type="button" onClick={() => fileRef.current?.click()} className={`${btnCls} h-[150px] w-[150px] flex-none flex-col self-start !rounded-xl !border-dashed`}>
-                      <span className="text-[26px] leading-none">+</span>Add photo<span className="text-[11px] font-normal text-[#6e6e6e]">JPG, PNG, WebP · 2 MB</span>
+                      <span className="text-[26px] leading-none">+</span>Add photo<span className="text-[11px] font-normal text-[#6e6e6e]">or drop files here</span><span className="text-[11px] font-normal text-[#6e6e6e]">JPG, PNG, WebP · 2 MB</span>
                     </button>
                   </>
                 )}
@@ -351,17 +387,29 @@ export function ProductForm({ mode, product, categories, role }: Props) {
         </div>
 
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
-          <ProductPreview name={name} description={desc} tag={tag} price={priceN} oldPrice={oldN} images={photos.map((p) => p.url)} />
+          <ProductPreview name={name} description={desc} tags={tags} price={priceN} oldPrice={oldN} images={photos.map((p) => p.url)} />
           <section className={cardCls}>
             {cardTitle("Visibility")}
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium">Show on the website</span>
-              <button type="button" role="switch" aria-checked={active} aria-label="Show on the website" disabled={lockMain} onClick={() => setActive(!active)} className={`relative h-[26px] w-[46px] flex-none cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${active ? "bg-[#0b0b0b]" : "bg-[#c4c4c4]"}`}>
+              <span className="text-sm font-medium">{active ? "Visible on the website" : "Hidden from the website"}</span>
+              <button type="button" role="switch" aria-checked={active} aria-label="Show on the website" disabled={lockMain} onClick={() => setActive((a) => !a)} className={`relative h-[26px] w-[46px] flex-none cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${active ? "bg-[#0b0b0b]" : "bg-[#c4c4c4]"}`}>
                 <i className={`absolute top-[3px] size-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.3)] transition-[left] ${active ? "left-[23px]" : "left-[3px]"}`} />
               </button>
             </div>
-            <label className={`${labelCls} mt-4 mb-1.5 block`} htmlFor="pf-tag">Tag</label>
-            <input id="pf-tag" className={inputCls} value={tag} disabled={lockMain} placeholder="e.g. NEW (optional)" maxLength={14} onChange={(e) => setTag(e.target.value)} />
+            <label className={`${labelCls} mt-4 mb-1.5 block`} htmlFor="pf-tag">Tags</label>
+            <div className="flex flex-wrap gap-1.5">
+              {tags.map((t) => (
+                <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-[#0b0b0b] py-1 pr-1.5 pl-3 text-[11px] font-semibold tracking-[.1em] text-white">
+                  {t}
+                  {!lockMain && <button type="button" aria-label={`Remove ${t}`} onClick={() => setTags((cur) => cur.filter((x) => x !== t))} className="flex size-4 cursor-pointer items-center justify-center rounded-full bg-white/20 transition hover:bg-white/40"><LuX size={11} aria-hidden="true" /></button>}
+                </span>
+              ))}
+            </div>
+            <input id="pf-tag" className={`${inputCls} ${tags.length ? "mt-2" : ""}`} value={tagText} disabled={lockMain || tags.length >= MAX_TAGS} placeholder={tags.length >= MAX_TAGS ? `Up to ${MAX_TAGS} tags` : "Type a tag, then a comma"} maxLength={40}
+              onChange={(e) => { const v = e.target.value; if (v.includes(",")) addTag(v); else setTagText(v); }}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(tagText); } else if (e.key === "Backspace" && !tagText && tags.length) setTags((cur) => cur.slice(0, -1)); }}
+              onBlur={() => addTag(tagText)} />
+            <p className="mt-1.5 text-xs text-[#6e6e6e]">Press comma or Enter to make a tag. Up to {MAX_TAGS}.</p>
           </section>
           {!lockAll && (
             <div className="flex flex-col gap-2.5">
