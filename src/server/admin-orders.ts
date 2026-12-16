@@ -63,6 +63,21 @@ export type OrderListQuery = {
   afterId?: number;
 };
 
+/** Search box: an order number (RC-1001), a phone number (4+ digits) or a name. */
+export function searchFilter(text: string | undefined): Prisma.OrderWhereInput | null {
+  const q = text?.trim();
+  if (!q) return null;
+  const asNo = parseOrderNo(q);
+  const digits = q.replace(/\D/g, "");
+  return {
+    OR: [
+      ...(asNo ? [{ id: asNo }] : []),
+      ...(digits.length >= 4 ? [{ shipPhone: { contains: digits.replace(/^0/, "") } }] : []),
+      { shipName: { contains: q, mode: "insensitive" as const } },
+    ],
+  };
+}
+
 export async function listOrders(f: OrderListQuery, user: SessionUser) {
   const and: Prisma.OrderWhereInput[] = [];
   if (f.status) and.push({ status: f.status });
@@ -70,18 +85,8 @@ export async function listOrders(f: OrderListQuery, user: SessionUser) {
   if (f.from) and.push({ createdAt: { gte: f.from } });
   if (f.to) and.push({ createdAt: { lt: f.to } });
   if (f.isTest !== "all") and.push({ isTest: f.isTest === "true" });
-  const q = f.q?.trim();
-  if (q) {
-    const asNo = parseOrderNo(q);
-    const digits = q.replace(/\D/g, "");
-    and.push({
-      OR: [
-        ...(asNo ? [{ id: asNo }] : []),
-        ...(digits.length >= 4 ? [{ shipPhone: { contains: digits.replace(/^0/, "") } }] : []),
-        { shipName: { contains: q, mode: "insensitive" as const } },
-      ],
-    });
-  }
+  const found = searchFilter(f.q);
+  if (found) and.push(found);
   if (f.afterId) and.push({ id: f.sort === "newest" ? { lt: f.afterId } : { gt: f.afterId } });
 
   const rows = await db().order.findMany({
