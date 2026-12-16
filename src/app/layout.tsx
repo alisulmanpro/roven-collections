@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Barlow_Condensed, Inter, Instrument_Serif } from "next/font/google";
 import { AnnouncementBar } from "@/components/announcement-bar";
 import { RevealObserver } from "@/components/reveal-observer";
@@ -37,6 +39,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <SiteFooter />
         <WhatsAppButton />
         <RevealObserver />
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
