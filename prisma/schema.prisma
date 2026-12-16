@@ -109,6 +109,8 @@ model Customer {
   phoneVerified Boolean  @default(false) @map("phone_verified")
   email         String?
   notes         String?
+  /// True after a privacy removal. Personal data is wiped; orders stay for the books.
+  erased        Boolean  @default(false)
   createdAt     DateTime @default(now()) @map("created_at")
   orders        Order[]
 
