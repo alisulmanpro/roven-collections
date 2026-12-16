@@ -245,3 +245,15 @@ model AuditLog {
   @@index([userId])
   @@map("audit_log")
 }
+
+model NewsItem {
+  id        Int      @id @default(autoincrement())
+  text      String
+  link      String?
+  live      Boolean  @default(true)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("news_items")
+}
