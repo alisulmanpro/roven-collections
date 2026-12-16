@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { ZodError, type ZodType } from "zod";
 import type { Role } from "@/generated/prisma/client";
@@ -86,6 +87,22 @@ export function json(data: unknown, status = 200, headers?: Record<string, strin
   return NextResponse.json(data, { status, headers });
 }
 
+/**
+ * Public, cacheable JSON for GET APIs. The CDN may keep it for a minute and serve
+ * it stale for five more while it refreshes. An ETag lets the browser skip
+ * the download (304) when nothing changed.
+ */
+export function cachedJson(req: Request, data: unknown, sMaxAge = 60, staleSec = 300): Response {
+  const body = JSON.stringify(data);
+  const etag = `W/"${createHash("sha1").update(body).digest("base64url")}"`;
+  const headers = {
+    ETag: etag,
+    "Cache-Control": `public, max-age=0, s-maxage=${sMaxAge}, stale-while-revalidate=${staleSec}`,
+  };
+  if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
+  return new Response(body, { status: 200, headers: { ...headers, "Content-Type": "application/json" } });
+}
+
 function fail(e: unknown): Response {
   if (e instanceof ApiError) {
     return NextResponse.json(
@@ -104,7 +121,8 @@ function fail(e: unknown): Response {
 /**
  * Wraps a route handler with the shared rules, in this order:
  * origin check, login and role check, query and body validation, rate limits.
- * Always answers with the same JSON error shape and `Cache-Control: no-store`.
+ * Always answers with the same JSON error shape. Answers are `Cache-Control: no-store`
+ * unless the handler sets its own (see cachedJson).
  */
 export function route<B = undefined, Q = undefined>(
   options: Options<B, Q>,
@@ -134,7 +152,7 @@ export function route<B = undefined, Q = undefined>(
     } catch (e) {
       res = fail(e);
     }
-    res.headers.set("Cache-Control", "no-store");
+    if (!res.headers.has("Cache-Control")) res.headers.set("Cache-Control", "no-store");
     res.headers.set("X-Content-Type-Options", "nosniff");
     return res;
   };

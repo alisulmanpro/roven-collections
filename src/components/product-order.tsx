@@ -1,12 +1,18 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, WhatsAppIcon } from "./icons";
 import { Watch } from "./watch";
-import { placeOrder, type OrderState } from "@/app/actions/order";
 import { colourways, formatPrice } from "@/lib/products";
-import type { Product } from "@/lib/schemas";
+import { orderSchema, type Product } from "@/lib/schemas";
+
+type OrderState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  orderNo?: string;
+  errors?: Partial<Record<string, string>>;
+};
 
 const initial: OrderState = { status: "idle" };
 const rots = [-10, 6, -22, 12];
@@ -26,7 +32,46 @@ const input = "rounded-lg border border-[#d9d0bd] bg-white px-3.5 py-3 text-[15p
 export function ProductOrder({ product, questionLink }: { product: Product; questionLink: string }) {
   const [c, setC] = useState(0);
   const [qty, setQty] = useState(1);
-  const [state, action, pending] = useActionState(placeOrder, initial);
+  const [state, setState] = useState<OrderState>(initial);
+  const [pending, setPending] = useState(false);
+  // One key per order attempt: a double click or a retry cannot save two orders.
+  const [idemKey] = useState(() => crypto.randomUUID());
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending) return;
+    const parsed = orderSchema.safeParse(Object.fromEntries(new FormData(e.currentTarget)));
+    if (!parsed.success) {
+      const errors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) errors[String(issue.path[0] ?? "form")] ??= issue.message;
+      setState({ status: "error", message: "Please check the highlighted fields.", errors });
+      return;
+    }
+    setPending(true);
+    try {
+      const res = await fetch("/api/v1/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": idemKey },
+        body: JSON.stringify(parsed.data),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setState({ status: "success", orderNo: data.orderNo });
+      } else if (res.status === 400 && Array.isArray(data?.error?.details)) {
+        const errors: Record<string, string> = {};
+        for (const d of data.error.details as { path: string; message: string }[]) errors[d.path || "form"] ??= d.message;
+        setState({ status: "error", message: "Please check the highlighted fields.", errors });
+      } else if (res.status === 429) {
+        setState({ status: "error", message: "Too many tries. Please wait a little and try again." });
+      } else {
+        setState({ status: "error", message: data?.error?.message ?? "We could not save your order. Please try again." });
+      }
+    } catch {
+      setState({ status: "error", message: "No connection. Please check your internet and try again." });
+    } finally {
+      setPending(false);
+    }
+  }
   const cur = colourways[c];
   const err = state.errors ?? {};
 
@@ -79,7 +124,7 @@ export function ProductOrder({ product, questionLink }: { product: Product; ques
             <Link href="/products" className="mt-5 inline-block rounded-lg border border-gold px-5 py-3 text-sm font-semibold text-gold transition hover:bg-gold hover:text-ink">Continue shopping</Link>
           </div>
         ) : (
-          <form action={action} className="mt-7 flex flex-col gap-3.5 rounded-2xl bg-card p-6 sm:p-7" noValidate>
+          <form onSubmit={submit} className="mt-7 flex flex-col gap-3.5 rounded-2xl bg-card p-6 sm:p-7" noValidate>
             <h2 className="font-serif text-3xl">Place your order</h2>
             <input type="hidden" name="productId" value={product.id} />
             <input type="hidden" name="colour" value={cur.name} />

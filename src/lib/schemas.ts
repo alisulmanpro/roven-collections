@@ -44,3 +44,17 @@ export const orderSchema = z.object({
   website: z.string().max(0).optional(),
 });
 export type OrderInput = z.infer<typeof orderSchema>;
+
+/** Body of POST /api/v1/orders. Same fields as the form, plus an optional GPS point. */
+export const apiOrderSchema = orderSchema
+  .extend({
+    website: z.string().max(200).optional(),
+    lat: z.number().min(-90).max(90).optional(),
+    lng: z.number().min(-180).max(180).optional(),
+  })
+  .strict()
+  .refine((v) => (v.lat === undefined) === (v.lng === undefined), {
+    path: ["lat"],
+    message: "Send both lat and lng, or neither",
+  });
+export type ApiOrderInput = z.infer<typeof apiOrderSchema>;

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ProductImage } from "./product-image";
 import { SectionHeading } from "./section-heading";
-import { formatPrice, getProducts } from "@/lib/products";
+import { formatPrice } from "@/lib/products";
+import { getProducts } from "@/server/catalog";
 
 export async function FeaturedList() {
   const [big, ...rest] = await getProducts();

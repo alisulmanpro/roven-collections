@@ -5,7 +5,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { appUrl, pgConnectionString, pgSsl } from "../src/lib/db-url";
-import { colourways, getProducts } from "../src/lib/products";
+import { categories, colourways, staticProducts } from "../src/lib/products";
 
 async function main() {
   const url = appUrl();
@@ -17,11 +17,30 @@ async function main() {
     adapter: new PrismaPg({ connectionString: pgConnectionString(url), ssl: pgSsl(url) }),
   });
   try {
+    if ((await prisma.category.count()) === 0) {
+      await prisma.category.createMany({
+        data: categories.map((c, i) => ({ slug: c.id, name: c.name, sortOrder: i })),
+      });
+      console.log("[seed] categories added");
+    }
+    await prisma.setting.upsert({
+      where: { key: "announcement" },
+      update: {},
+      create: { key: "announcement", value: "Cash on delivery all across Pakistan" },
+    });
+    await prisma.setting.upsert({
+      where: { key: "delivery_note" },
+      update: {},
+      create: {
+        key: "delivery_note",
+        value: "Delivery charge depends on your location. It is refundable before shipping.",
+      },
+    });
     if ((await prisma.product.count()) > 0) {
       console.log("[seed] products already exist, skipping");
       return;
     }
-    const products = await getProducts();
+    const products = staticProducts;
     for (const [i, p] of products.entries()) {
       await prisma.product.create({
         data: {
@@ -40,14 +59,6 @@ async function main() {
       });
       console.log(`[seed] ${i + 1}/${products.length} ${p.name}`);
     }
-    await prisma.setting.upsert({
-      where: { key: "delivery_note" },
-      update: {},
-      create: {
-        key: "delivery_note",
-        value: "Delivery charge depends on your location. It is refundable before shipping.",
-      },
-    });
   } finally {
     await prisma.$disconnect();
   }

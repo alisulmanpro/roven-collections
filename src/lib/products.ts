@@ -1,16 +1,18 @@
 import { productListSchema, type Category, type Product, type WatchLook } from "./schemas";
 
 /**
- * Catalogue data.
+ * Catalogue helpers that are safe for the browser.
  *
- * TODO: names and prices of pieces 02 to 08 are placeholders until the real
- * stock list is ready. Later `getProducts()` calls the backend instead, and
- * `productListSchema` validates the response.
+ * Products are read from the database in `src/server/catalog.ts`. The list
+ * below is the starter catalogue: it seeds the database and is the fallback
+ * when no database is configured. Names and prices of pieces 02 to 08 are
+ * placeholders until the real stock list is ready.
  */
 const GOLD = "#d9b36c";
 const STEEL = "#9aa0a8";
 
-const data: Product[] = productListSchema.parse([
+/** Starter catalogue. Used to seed the database and as a fallback when there is none. */
+export const staticProducts: Product[] = productListSchema.parse([
   { id: "roven-gmt", no: "01", name: "ROVEN GMT", kind: "Two-tone, black dial", gender: "men", price: 3599, tag: "BESTSELLER", look: { accent: GOLD, dial: "#141414", ink: "#f4f1ea" } },
   { id: "style-02", no: "02", name: "STYLE 02", kind: "Men, steel and navy", gender: "men", price: null, tag: "NEW", look: { accent: STEEL, dial: "#0f1d33", ink: "#f4f1ea" } },
   { id: "style-03", no: "03", name: "STYLE 03", kind: "Women, rose tone", gender: "women", price: null, tag: "NEW", look: { accent: "#c48a74", dial: "#f4f1ea", ink: "#1a1a1a" } },
@@ -38,19 +40,6 @@ export const categories: { id: Category; name: string; note: string }[] = [
 
 export function categoryTitle(id: Category | undefined): string {
   return categories.find((c) => c.id === id)?.name ?? "All products";
-}
-
-/** Async on purpose: the same shape a backend call will have later. */
-export async function getProducts(): Promise<Product[]> {
-  return data;
-}
-
-export async function getProduct(id: string): Promise<Product | undefined> {
-  return data.find((p) => p.id === id);
-}
-
-export function allProductIds(): string[] {
-  return data.map((p) => p.id);
 }
 
 export function filterProducts(list: Product[], opts: { category?: Category; q?: string }): Product[] {

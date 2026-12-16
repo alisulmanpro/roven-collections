@@ -4,17 +4,22 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { ProductOrder } from "@/components/product-order";
 import { siteConfig } from "@/lib/config";
-import { allProductIds, formatPrice, getProduct } from "@/lib/products";
+import { formatPrice } from "@/lib/products";
+import { allProductIds, getProduct } from "@/server/catalog";
 import { productQuestionLink } from "@/lib/whatsapp";
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** Every product page is built ahead of time (static), so it loads instantly. */
+/**
+ * Product pages are built ahead of time (static), so they load instantly.
+ * A product added later is built on its first visit, and every page is
+ * refreshed when products change (cache tag) or after an hour.
+ */
 export async function generateStaticParams() {
-  return allProductIds().map((slug) => ({ slug }));
+  return (await allProductIds()).map((slug) => ({ slug }));
 }
 
-export const dynamicParams = false;
+export const revalidate = 3600;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
