@@ -29,7 +29,9 @@ function Field({ label, name, error, children }: { label: string; name: string; 
 
 const input = "rounded-lg border border-[#d9d0bd] bg-white px-3.5 py-3 text-[15px] font-normal tracking-normal outline-none transition focus:border-goldd focus:shadow-[0_0_0_3px_rgba(217,179,108,.25)]";
 
-export function ProductOrder({ product, questionLink }: { product: ProductDetail; questionLink: string }) {
+export const DEFAULT_DELIVERY_NOTE = "Delivery charge depends on your location. We will tell you on the call, and it is refundable before shipping.";
+
+export function ProductOrder({ product, questionLink, deliveryNote }: { product: ProductDetail; questionLink: string; deliveryNote?: string }) {
   const [c, setC] = useState(0);
   const [more, setMore] = useState(false);
   const [qty, setQty] = useState(1);
@@ -138,7 +140,7 @@ export function ProductOrder({ product, questionLink }: { product: ProductDetail
             <div className="flex items-center gap-3 text-gold"><Check size={28} /><span className="font-serif text-3xl">Order received</span></div>
             {state.orderNo && <p className="mt-2 text-sm text-gold">Order number: {state.orderNo}</p>}
             <p className="mt-3 text-[15px] leading-7 text-[#c9c4b8]">Thank you. We will call or message you shortly to confirm your order. You pay cash when the watch arrives.</p>
-            <p className="mt-2 text-[13px] leading-6 text-[#a39f95]">Delivery charge depends on your location. We will tell you on the call, and it is refundable before shipping.</p>
+            <p className="mt-2 text-[13px] leading-6 text-[#a39f95]">{deliveryNote?.trim() || DEFAULT_DELIVERY_NOTE}</p>
             <Link href="/products" className="mt-5 inline-block rounded-lg border border-gold px-5 py-3 text-sm font-semibold text-gold transition hover:bg-gold hover:text-ink">Continue shopping</Link>
           </div>
         ) : (
