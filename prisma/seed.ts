@@ -36,10 +36,15 @@ async function main() {
         value: "Delivery charge depends on your location. It is refundable before shipping.",
       },
     });
-    if ((await prisma.product.count()) > 0) {
-      console.log("[seed] products already exist, skipping");
+    // Starter products are added once. After that the admin owns the catalogue,
+    // so deleting every product in the admin panel must not bring them back.
+    const done = await prisma.setting.findUnique({ where: { key: "starter_products_added" } });
+    if (done || (await prisma.product.count()) > 0) {
+      await prisma.setting.upsert({ where: { key: "starter_products_added" }, update: {}, create: { key: "starter_products_added", value: "yes" } });
+      console.log("[seed] starter products already handled, skipping");
       return;
     }
+    await prisma.setting.create({ data: { key: "starter_products_added", value: "yes" } });
     const products = staticProducts;
     for (const [i, p] of products.entries()) {
       await prisma.product.create({
