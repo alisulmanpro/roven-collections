@@ -3,9 +3,10 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, WhatsAppIcon } from "./icons";
-import { Watch } from "./watch";
+import { ProductGallery } from "./product-gallery";
 import { colourways, formatPrice } from "@/lib/products";
-import { orderSchema, type Product } from "@/lib/schemas";
+import { orderSchema } from "@/lib/schemas";
+import type { ProductDetail } from "@/server/catalog";
 
 type OrderState = {
   status: "idle" | "success" | "error";
@@ -15,7 +16,6 @@ type OrderState = {
 };
 
 const initial: OrderState = { status: "idle" };
-const rots = [-10, 6, -22, 12];
 
 function Field({ label, name, error, children }: { label: string; name: string; error?: string; children: React.ReactNode }) {
   return (
@@ -29,8 +29,9 @@ function Field({ label, name, error, children }: { label: string; name: string; 
 
 const input = "rounded-lg border border-[#d9d0bd] bg-white px-3.5 py-3 text-[15px] font-normal tracking-normal outline-none transition focus:border-goldd focus:shadow-[0_0_0_3px_rgba(217,179,108,.25)]";
 
-export function ProductOrder({ product, questionLink }: { product: Product; questionLink: string }) {
+export function ProductOrder({ product, questionLink }: { product: ProductDetail; questionLink: string }) {
   const [c, setC] = useState(0);
+  const [more, setMore] = useState(false);
   const [qty, setQty] = useState(1);
   const [state, setState] = useState<OrderState>(initial);
   const [pending, setPending] = useState(false);
@@ -73,38 +74,55 @@ export function ProductOrder({ product, questionLink }: { product: Product; ques
     }
   }
   const cur = colourways[c];
+  const off = product.price !== null && product.oldPrice && product.oldPrice > product.price ? Math.round((1 - product.price / product.oldPrice) * 100) : 0;
+  const blurb = product.description?.trim() || `${product.kind}. Delivered to your door with cash on delivery across Pakistan.`;
   const err = state.errors ?? {};
 
   return (
     <div className="mt-7 flex flex-wrap gap-14">
-      {/* Gallery */}
+      {/* Card: name, short description, photos, price and buy button */}
       <div className="min-w-0 flex-[1_1_520px]">
-        <div className="relative flex h-[420px] items-center justify-center overflow-hidden rounded-2xl transition-colors duration-500 sm:h-[620px]" style={{ background: cur.stage }}>
-          {product.tag && <span className="absolute top-4 left-4 z-10 rounded-full bg-ink px-3 py-1 text-[11px] font-medium text-gold">{product.tag}</span>}
-          <div className="absolute h-[480px] w-[480px] rounded-full border border-umber/20" />
-          <div className="fl">
-            <div key={c} className="pop"><Watch look={cur.look} label={`${product.name} in ${cur.name}`} className="block h-[504px] w-[360px] max-w-[70vw] -rotate-[10deg]" style={{ height: "auto" }} /></div>
-          </div>
-          <span className="absolute bottom-4 left-5 text-xs tracking-[.08em] text-mute">Pick a colour below</span>
+        <div className="text-xs font-medium tracking-[.22em] text-goldd uppercase">Roven Collection &middot; No. {product.no}</div>
+        <h1 className="mt-2 font-serif text-5xl leading-[1.05] sm:text-6xl">{product.name}</h1>
+        <div className="mt-3 max-w-[560px]">
+          <p className={`text-[15px] leading-7 text-mute ${more ? "" : "line-clamp-2"}`}>{blurb}</p>
+          {blurb.length > 110 && (
+            <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="mt-1 cursor-pointer text-[13px] font-semibold text-goldd underline underline-offset-4">{more ? "Show less" : "Read more"}</button>
+          )}
         </div>
-        <div className="mt-3.5 grid grid-cols-4 gap-3">
-          {colourways.map((w, k) => (
-            <button key={w.name} type="button" onClick={() => setC(k)} aria-label={`View ${w.name}`} aria-pressed={k === c} className="flex h-[110px] cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 transition duration-300 hover:-translate-y-0.5" style={{ background: w.stage, borderColor: k === c ? "#d9b36c" : "transparent" }}>
-              <Watch look={w.look} label="" className="block h-[90px] w-[64px]" style={{ transform: `rotate(${rots[k]}deg)` }} />
-            </button>
-          ))}
+
+        <div className="mt-6">
+          <ProductGallery images={product.images} name={product.name}>
+            {product.tag && <span className="absolute top-4 left-4 z-10 rounded-full bg-ink px-3 py-1 text-[11px] font-medium text-gold">{product.tag}</span>}
+            {off > 0 && (
+              <span className="pop absolute top-4 right-4 z-10 flex size-[68px] flex-col items-center justify-center rounded-full bg-ink text-gold shadow-[0_8px_24px_rgba(0,0,0,.3)] ring-2 ring-gold/70" aria-label={`${off} percent off`}>
+                <span className="font-display text-2xl leading-none font-bold">{off}%</span>
+                <span className="text-[10px] font-semibold tracking-[.18em]">OFF</span>
+              </span>
+            )}
+          </ProductGallery>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-5 sm:px-6">
+          <div>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-3xl font-semibold">{formatPrice(product.price)}</span>
+              {off > 0 && product.oldPrice && <s className="text-base text-mute">{formatPrice(product.oldPrice)}</s>}
+            </div>
+            <div className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-[#2f7d4f]">
+              {off > 0 && product.price !== null && product.oldPrice ? <span className="rounded-md bg-ink px-2 py-0.5 text-xs text-gold">Save {formatPrice(product.oldPrice - product.price)}</span> : null}
+              {product.inStock ? <><Check size={18} />In stock &middot; ready to ship</> : <span className="text-[#b3261e]">Out of stock</span>}
+            </div>
+          </div>
+          <a href="#order" className="flex cursor-pointer items-center justify-center gap-3 rounded-lg bg-ink px-7 py-4 text-sm font-semibold text-paper transition-all duration-300 hover:-translate-y-0.5 hover:bg-gold hover:text-ink">
+            Buy now <ArrowUpRight size={16} />
+          </a>
         </div>
       </div>
 
-      {/* Info + order */}
-      <div className="min-w-0 flex-[1_1_440px]">
-        <div className="text-xs font-medium tracking-[.22em] text-goldd uppercase">Roven Collection &middot; No. {product.no}</div>
-        <h1 className="mt-2 font-serif text-5xl leading-[1.05] sm:text-6xl">{product.name}</h1>
-        <p className="mt-2 text-mute">{product.kind}</p>
-        <div className="mt-4 text-3xl font-semibold">{formatPrice(product.price)}</div>
-        <div className="mt-3.5 flex items-center gap-2 text-sm font-semibold text-[#2f7d4f]"><Check size={18} />In stock &middot; ready to ship</div>
-
-        <div className="mt-7 border-t border-line pt-6">
+      {/* Colour and order form */}
+      <div id="order" className="min-w-0 flex-[1_1_440px] scroll-mt-6">
+        <div>
           <div className="text-sm font-semibold">Dial &amp; strap &mdash; <span className="text-goldd">{cur.name}</span></div>
           <div className="mt-3 flex flex-wrap gap-2.5">
             {colourways.map((w, k) => (
