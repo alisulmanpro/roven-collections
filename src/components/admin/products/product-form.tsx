@@ -57,7 +57,7 @@ export function ProductForm({ mode, product, categories, role }: Props) {
   const base = product;
   const init = fromProduct(product);
 
-  const TABS = ALL_TABS.filter((t) => t !== "SEO" || role !== "developer");
+  const TABS = ALL_TABS.filter((t) => t !== "SEO" || role !== "admin");
   const [tab, setTab] = useState<(typeof ALL_TABS)[number]>(role === "seo" ? "SEO" : "Details");
   const [name, setName] = useState(product?.name ?? "");
   const [kind, setKind] = useState(product?.kind ?? "");
