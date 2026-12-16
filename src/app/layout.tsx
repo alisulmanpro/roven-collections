@@ -2,11 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Barlow_Condensed, Inter, Instrument_Serif } from "next/font/google";
-import { AnnouncementBar } from "@/components/announcement-bar";
-import { RevealObserver } from "@/components/reveal-observer";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
-import { WhatsAppButton } from "@/components/whatsapp-button";
 import { siteConfig } from "@/lib/config";
 import "./globals.css";
 
@@ -31,14 +26,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${barlow.variable} ${instrument.variable} ${inter.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <div className="scroll-progress" aria-hidden="true" />
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:bg-ink focus:px-4 focus:py-2 focus:text-gold">Skip to content</a>
-        <AnnouncementBar />
-        <SiteHeader />
-        <main id="main">{children}</main>
-        <SiteFooter />
-        <WhatsAppButton />
-        <RevealObserver />
+        {children}
         <Analytics />
         <SpeedInsights />
       </body>
