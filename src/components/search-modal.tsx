@@ -66,8 +66,11 @@ export function SearchModal() {
 
   return (
     <>
-      <button ref={button} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="flex w-full cursor-pointer items-center gap-2.5 rounded-full border border-[#d1d1d1] bg-white px-4 py-2.5 text-left text-[13px] text-mute transition hover:border-ink sm:w-[240px]">
+      <button ref={button} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="hidden w-[240px] cursor-pointer items-center gap-2.5 rounded-full border border-[#d1d1d1] bg-white px-4 py-2.5 text-left text-[13px] text-mute transition hover:border-ink lg:flex">
         <Search size={18} /> Search watches
+      </button>
+      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Search watches" className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-[#d1d1d1] bg-white text-ink transition hover:border-ink lg:hidden">
+        <Search size={20} />
       </button>
       {open && createPortal(
         <div onClick={close} className="fixed inset-0 z-[60] flex items-start justify-center bg-ink/55 px-5 pt-20 backdrop-blur-sm">

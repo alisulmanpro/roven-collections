@@ -8,7 +8,7 @@ const shop = [
   { href: "/#how", label: "How it works" },
 ];
 const help = [
-  { href: "/delivery-and-returns", label: "Delivery and returns" },
+  { href: "/delivery", label: "Delivery" },
   { href: "/contact", label: "Contact" },
   { href: "/about", label: "About us" },
 ];

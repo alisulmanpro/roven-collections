@@ -88,7 +88,7 @@ export default async function ProductPage({ params }: Props) {
         </div>
         <div data-reveal className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
           <div className="rounded-2xl bg-card p-6"><h3 className="font-serif text-2xl">How ordering works</h3><p className="mt-2.5 text-sm leading-7 text-mute">Fill in the order form. We call or message you to confirm. Your watch is delivered and you pay cash on arrival.</p></div>
-          <div className="rounded-2xl bg-ink p-6 text-cream"><h3 className="font-serif text-2xl text-silver">Good to know</h3><p className="mt-2.5 text-sm leading-7 text-[#c4c4c4]">Colours and strap details are confirmed when we contact you. See our <Link href="/delivery-and-returns" className="underline">delivery and returns</Link> page.</p></div>
+          <div className="rounded-2xl bg-ink p-6 text-cream"><h3 className="font-serif text-2xl text-silver">Good to know</h3><p className="mt-2.5 text-sm leading-7 text-[#c4c4c4]">Colours and strap details are confirmed when we contact you. See our <Link href="/delivery" className="underline">delivery</Link> page.</p></div>
         </div>
       </section>
     </div>
