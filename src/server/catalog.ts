@@ -194,20 +194,23 @@ function orderBy(sort: ProductQuery["sort"]): Prisma.ProductOrderByWithRelationI
 
 const cachedQuery = unstable_cache(
   async (f: ProductQuery) => {
-    const rows = await db().product.findMany({
-      where: where(f),
-      include,
-      orderBy: orderBy(f.sort),
-      skip: f.offset,
-      take: f.limit + 1, // one extra row tells us if there is a next page
-    });
-    return { items: rows.slice(0, f.limit).map(toSummary), hasMore: rows.length > f.limit };
+    const [rows, total] = await Promise.all([
+      db().product.findMany({
+        where: where(f),
+        include,
+        orderBy: orderBy(f.sort),
+        skip: f.offset,
+        take: f.limit + 1, // one extra row tells us if there is a next page
+      }),
+      db().product.count({ where: where(f) }), // all matches, so the page numbers know how many pages there are
+    ]);
+    return { items: rows.slice(0, f.limit).map(toSummary), hasMore: rows.length > f.limit, total };
   },
   ["catalog-query"],
   { tags: [TAG.products], revalidate: ONE_HOUR },
 );
 
-export async function queryProducts(f: ProductQuery): Promise<{ items: ProductSummary[]; hasMore: boolean }> {
+export async function queryProducts(f: ProductQuery): Promise<{ items: ProductSummary[]; hasMore: boolean; total: number }> {
   return orFallback(
     () => cachedQuery(f),
     () => {
@@ -215,7 +218,7 @@ export async function queryProducts(f: ProductQuery): Promise<{ items: ProductSu
       if (f.minPrice !== undefined) list = list.filter((p) => p.price !== null && p.price >= f.minPrice!);
       if (f.maxPrice !== undefined) list = list.filter((p) => p.price !== null && p.price <= f.maxPrice!);
       const slice = list.slice(f.offset, f.offset + f.limit + 1);
-      return { items: slice.slice(0, f.limit).map(staticSummary), hasMore: slice.length > f.limit };
+      return { items: slice.slice(0, f.limit).map(staticSummary), hasMore: slice.length > f.limit, total: list.length };
     },
   );
 }

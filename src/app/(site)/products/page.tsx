@@ -7,7 +7,7 @@ import { ProductGridSkeleton } from "@/components/skeletons";
 import { categories, categoryTitle } from "@/lib/products";
 import { categorySchema, type Category } from "@/lib/schemas";
 
-type Params = { category?: string; q?: string; sort?: string; maxPrice?: string; limit?: string };
+type Params = { category?: string; q?: string; sort?: string; maxPrice?: string; page?: string };
 type Props = { searchParams: Promise<Params> };
 
 const SORTS = [
@@ -17,7 +17,6 @@ const SORTS = [
   { id: "newest", label: "Newest" },
 ] as const;
 type Sort = (typeof SORTS)[number]["id"];
-const STEP = 8;
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const { category } = await searchParams;
@@ -39,11 +38,11 @@ export default async function ProductsPage({ searchParams }: Props) {
   const sort: Sort = SORTS.some((s) => s.id === raw.sort) ? (raw.sort as Sort) : "no";
   const maxN = Number(raw.maxPrice);
   const maxPrice = Number.isInteger(maxN) && maxN >= 500 && maxN <= 10_000_000 ? maxN : undefined;
-  const limitN = Number(raw.limit);
-  const limit = Number.isInteger(limitN) && limitN >= STEP && limitN <= 48 ? limitN : STEP;
+  const pageN = Number(raw.page);
+  const page = Number.isInteger(pageN) && pageN >= 1 && pageN <= 500 ? pageN : 1;
 
   /** Same page with some parts of the URL changed. */
-  const href = (o: { category?: Category | null; sort?: Sort; maxPrice?: number | null; limit?: number } = {}) => {
+  const href = (o: { category?: Category | null; sort?: Sort; maxPrice?: number | null; page?: number } = {}) => {
     const p = new URLSearchParams();
     const c = o.category === undefined ? category : o.category;
     const s = o.sort ?? sort;
@@ -52,7 +51,7 @@ export default async function ProductsPage({ searchParams }: Props) {
     if (q) p.set("q", q);
     if (s !== "no") p.set("sort", s);
     if (m) p.set("maxPrice", String(m));
-    if (o.limit && o.limit > STEP) p.set("limit", String(o.limit));
+    if (o.page && o.page > 1) p.set("page", String(o.page));
     const qs = p.toString();
     return qs ? `/products?${qs}` : "/products";
   };
@@ -76,8 +75,8 @@ export default async function ProductsPage({ searchParams }: Props) {
       </div>
 
       <div className="mt-8">
-        <Suspense key={`${category}-${q}-${sort}-${maxPrice}-${limit}`} fallback={<ProductGridSkeleton />}>
-          <ProductGrid query={{ category, q, sort, maxPrice, limit, offset: 0 }} loadMoreHref={href({ limit: limit + STEP })} />
+        <Suspense key={`${category}-${q}-${sort}-${maxPrice}-${page}`} fallback={<ProductGridSkeleton />}>
+          <ProductGrid query={{ category, q, sort, maxPrice }} page={page} pageHref={(p) => href({ page: p })} />
         </Suspense>
       </div>
     </div>
