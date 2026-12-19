@@ -86,3 +86,7 @@ body { background: var(--color-paper); color: var(--color-umber); font-family: v
   .sl .t, .sl.on .t { opacity: 1; transform: none; }
   .sl .sw { opacity: 1; }
 }
+
+/* Scrolls with a swipe or the wheel, but the bar itself stays hidden. */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
