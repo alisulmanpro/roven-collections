@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { FilterToggle } from "@/components/filter-toggle";
 import { CategoryGrid } from "@/components/category-grid";
 import { Hero } from "@/components/hero";
 import { JsonLd } from "@/components/json-ld";
@@ -17,7 +18,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export default function Home() {
+type Props = { searchParams: Promise<{ page?: string }> };
+
+/** Home reads ?page= for the page numbers under All watches. The watches themselves come from the cached backend query. */
+export default async function Home({ searchParams }: Props) {
+  const n = Number((await searchParams).page);
+  const page = Number.isInteger(n) && n >= 1 && n <= 500 ? n : 1;
   return (
     <>
       <JsonLd data={{
@@ -32,18 +38,20 @@ export default function Home() {
       <CategoryGrid />
 
       <section id="all" aria-label="All watches" className="mx-auto max-w-[1280px] scroll-mt-24 px-6 pt-24 sm:px-10">
-        <div className="flex flex-wrap items-end justify-between gap-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-5">
           <SectionHeading eyebrow="The catalogue" first="All" accent="watches" />
-          <div className="flex flex-wrap gap-2.5" role="group" aria-label="Filter by category">
-            <Link href="/products" className="rounded-full border border-ink bg-ink px-5 py-2.5 text-xs font-semibold tracking-[.16em] text-white">ALL</Link>
-            {categories.map((c) => (
-              <Link key={c.id} href={`/products?category=${c.id}`} className="rounded-full border border-[#d1d1d1] bg-white px-5 py-2.5 text-xs font-semibold tracking-[.16em] uppercase transition hover:border-ink">{c.name}</Link>
-            ))}
-          </div>
+          <FilterToggle>
+            <div className="flex flex-wrap gap-2.5" role="group" aria-label="Filter by category">
+              <Link href="/products" className="rounded-full border border-ink bg-ink px-5 py-2.5 text-xs font-semibold tracking-[.16em] text-white">ALL</Link>
+              {categories.map((c) => (
+                <Link key={c.id} href={`/products?category=${c.id}`} className="rounded-full border border-[#d1d1d1] bg-white px-5 py-2.5 text-xs font-semibold tracking-[.16em] uppercase transition hover:border-ink">{c.name}</Link>
+              ))}
+            </div>
+          </FilterToggle>
         </div>
         <div className="mt-9">
-          <Suspense fallback={<ProductGridSkeleton />}>
-            <ProductGrid query={{ sort: "no", limit: 8, offset: 0 }} />
+          <Suspense key={page} fallback={<ProductGridSkeleton />}>
+            <ProductGrid query={{ sort: "no" }} page={page} pageHref={(p) => (p > 1 ? `/?page=${p}#all` : "/#all")} />
           </Suspense>
         </div>
       </section>

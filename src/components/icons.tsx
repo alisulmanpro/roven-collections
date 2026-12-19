@@ -21,6 +21,7 @@ export const TruckIcon = (p: IconProps) => (<Svg {...p}><path d="M2 6h12v10H2zM1
 export const ChatIcon = (p: IconProps) => (<Svg {...p}><path d="M4 5h16v11H10l-5 4v-4H4z" {...s} /><path d="M8 10h8M8 13h5" {...s} /></Svg>);
 export const ReturnIcon = (p: IconProps) => (<Svg {...p}><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" {...s} /></Svg>);
 export const TagIcon = (p: IconProps) => (<Svg {...p}><path d="M3 12V4h8l10 10-8 8z" {...s} /><circle cx="7.5" cy="8.5" r="1.3" {...s} /></Svg>);
+export const FilterIcon = (p: IconProps) => (<Svg {...p}><path d="M4 7h10M18 7h2M4 17h2M10 17h10" {...s} strokeLinecap="round" /><circle cx="16" cy="7" r="2" {...s} /><circle cx="8" cy="17" r="2" {...s} /></Svg>);
 export const MenuIcon = (p: IconProps) => (<Svg {...p}><path d="M4 7h16M4 12h16M4 17h16" {...s} strokeLinecap="round" /></Svg>);
 export const CloseIcon = (p: IconProps) => (<Svg {...p}><path d="M6 6l12 12M18 6L6 18" {...s} strokeLinecap="round" /></Svg>);
 export const WhatsAppIcon = (p: IconProps) => (

@@ -1,10 +1,16 @@
 import Link from "next/link";
+import { Pagination } from "./pagination";
 import { ProductCard } from "./product-card";
 import { queryProducts, type ProductQuery } from "@/server/catalog";
 
-/** Async server component. Asks the backend for the watches and streams in behind a Suspense skeleton. */
-export async function ProductGrid({ query, loadMoreHref }: { query: ProductQuery; loadMoreHref?: string }) {
-  const { items, hasMore } = await queryProducts(query);
+export const PAGE_SIZE = 10;
+
+/**
+ * Async server component. Asks the backend for one page of watches (10 at a time) and streams in behind a Suspense skeleton.
+ * Two watches in a row on a phone, four on a big screen. Page numbers appear once there are more than 10 watches.
+ */
+export async function ProductGrid({ query, page = 1, pageHref }: { query: Omit<ProductQuery, "limit" | "offset">; page?: number; pageHref?: (page: number) => string }) {
+  const { items, total } = await queryProducts({ ...query, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
   if (items.length === 0) {
     return (
       <div className="rounded-[22px] border border-dashed border-[#d1d1d1] p-14 text-center text-mute">
@@ -15,14 +21,10 @@ export async function ProductGrid({ query, loadMoreHref }: { query: ProductQuery
   }
   return (
     <>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-[22px]">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         {items.map((p, i) => <ProductCard key={p.id} product={p} index={i} priority={i < 4} />)}
       </div>
-      {hasMore && loadMoreHref && (
-        <div className="mt-9 text-center">
-          <Link href={loadMoreHref} scroll={false} className="inline-flex rounded-full border border-ink px-9 py-3.5 text-xs font-bold tracking-[.2em] transition hover:bg-ink hover:text-white">LOAD MORE</Link>
-        </div>
-      )}
+      {pageHref && <Pagination page={page} pages={Math.ceil(total / PAGE_SIZE)} href={pageHref} />}
     </>
   );
 }
