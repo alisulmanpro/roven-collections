@@ -74,7 +74,7 @@ export function SearchModal() {
       </button>
       {open && createPortal(
         <div onClick={close} className="fixed inset-0 z-[60] flex items-start justify-center bg-ink/55 px-5 pt-20 backdrop-blur-sm">
-          <div role="dialog" aria-modal="true" aria-label="Search watches" onClick={(e) => e.stopPropagation()} className="flex max-h-[78vh] w-full max-w-[680px] flex-col overflow-hidden rounded-3xl bg-white shadow-[0_40px_80px_-20px_rgba(0,0,0,.5)]">
+          <div role="dialog" aria-modal="true" aria-label="Search watches" onClick={(e) => e.stopPropagation()} className="flex max-h-[78vh] w-full max-w-[680px] flex-col overflow-hidden rounded-xl bg-white shadow-[0_40px_80px_-20px_rgba(0,0,0,.5)]">
             <form onSubmit={submit} role="search" className="flex items-center gap-3.5 border-b border-line px-[22px] py-[18px]">
               <span className="text-mute"><Search size={20} /></span>
               <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} maxLength={60} placeholder="Search by name, for example GMT" aria-label="Search watches" className="flex-1 bg-transparent text-lg font-medium text-umber outline-none" />

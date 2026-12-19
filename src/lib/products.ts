@@ -34,7 +34,6 @@ export const colourways: { name: string; dot: string; stage: string; look: Watch
 export const categories: { id: Category; name: string; note: string }[] = [
   { id: "men", name: "Men's watches", note: "Bold and clean" },
   { id: "women", name: "Women's watches", note: "Slim and bright" },
-  { id: "unisex", name: "Unisex", note: "One look, any wrist" },
   { id: "under-3000", name: "Under Rs 3,000", note: "Easy on the pocket" },
 ];
 

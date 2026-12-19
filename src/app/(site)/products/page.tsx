@@ -63,7 +63,7 @@ export default async function ProductsPage({ searchParams }: Props) {
       <nav aria-label="Breadcrumb" className="flex gap-2.5 text-[13px] text-[#848484]"><Link className="nl" href="/">Home</Link>/<span className="text-umber">{q ? "Search" : categoryTitle(category)}</span></nav>
       <h1 className="mt-5 font-display text-6xl leading-[.95] font-bold uppercase sm:text-[84px]">{q ? <>Search: <span className="font-serif font-normal text-steel normal-case italic">{q}</span></> : categoryTitle(category)}</h1>
 
-      <div className="mt-7 flex flex-wrap items-center gap-x-9 gap-y-5 rounded-[20px] border border-line bg-white px-5 py-[18px]">
+      <div className="mt-7 flex flex-wrap items-center gap-x-9 gap-y-5 rounded-lg border border-line bg-white px-5 py-[18px]">
         <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2">
           <Link href={href({ category: null })} aria-current={!category} className={chip(!category)}>All</Link>
           {categories.map((c) => <Link key={c.id} href={href({ category: c.id })} aria-current={category === c.id} className={chip(category === c.id)}>{c.name}</Link>)}

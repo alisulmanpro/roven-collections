@@ -13,7 +13,7 @@ export async function ProductGrid({ query, page = 1, pageHref }: { query: Omit<P
   const { items, total } = await queryProducts({ ...query, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
   if (items.length === 0) {
     return (
-      <div className="rounded-[22px] border border-dashed border-[#d1d1d1] p-14 text-center text-mute">
+      <div className="rounded-lg border border-dashed border-[#d1d1d1] p-14 text-center text-mute">
         <p className="font-display text-3xl font-bold text-umber">No watch found</p>
         <p className="mt-1.5 text-sm">Try another word or price, or <Link className="underline" href="/products">see all watches</Link>.</p>
       </div>

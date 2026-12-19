@@ -1,7 +1,7 @@
 export function ProductCardSkeleton() {
   return (
     <div aria-hidden="true">
-      <div className="skel h-[190px] rounded-[22px] sm:h-[280px]" />
+      <div className="skel h-[190px] rounded-lg sm:h-[280px]" />
       <div className="space-y-2.5 pt-3.5">
         <div className="skel h-6 w-2/3" />
         <div className="skel h-4 w-1/3" />
