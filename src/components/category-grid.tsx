@@ -17,7 +17,7 @@ export function CategoryGrid() {
   return (
     <section id="categories" aria-label="Shop by category" className="mx-auto max-w-[1280px] scroll-mt-24 px-6 pt-24 sm:px-10">
       <SectionHeading eyebrow="Browse" first="Shop by" accent="category" />
-      <div className="[scrollbar-width:thin] -mx-6 mt-9 flex snap-x snap-mandatory scroll-px-6 gap-5 overflow-x-auto scroll-smooth px-6 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0">
+      <div className="no-scrollbar -mx-6 mt-9 flex snap-x snap-mandatory scroll-px-6 gap-5 overflow-x-auto scroll-smooth px-6 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0">
         {SHOWN.map((c, k) => {
           const t = tiles[categories.indexOf(c) % tiles.length]!;
           return (
