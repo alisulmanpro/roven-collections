@@ -13,7 +13,7 @@ export function ProductCard({ product, index = 0, priority = false }: { product:
   const href = `/products/${product.id}`;
   const off = percentOff(product);
   return (
-    <article data-reveal style={{ "--d": `${(index % 4) * 0.06}s` } as React.CSSProperties} className="group flex flex-col overflow-hidden rounded-[22px] border border-line bg-white transition-all duration-500 hover:-translate-y-1.5 hover:border-ink hover:shadow-[0_22px_40px_-26px_rgba(0,0,0,.5)]">
+    <article data-reveal style={{ "--d": `${(index % 4) * 0.06}s` } as React.CSSProperties} className="group flex flex-col overflow-hidden rounded-lg border border-line bg-white transition-all duration-500 hover:-translate-y-1.5 hover:border-ink hover:shadow-[0_22px_40px_-26px_rgba(0,0,0,.5)]">
       <Link href={href} aria-label={`${product.name}, ${formatPrice(product.price)}`} className="relative block h-[190px] overflow-hidden bg-card sm:h-[290px]">
         <div className="absolute top-2.5 left-2.5 z-10 flex max-w-[60%] flex-wrap gap-1 sm:top-3.5 sm:left-3.5 sm:gap-1.5">
           {splitTags(product.tag).map((t) => <span key={t} className="rounded-full bg-ink px-2 py-1 text-[9px] font-bold tracking-[.14em] text-white uppercase sm:px-3 sm:py-1.5 sm:text-[10px] sm:tracking-[.2em]">{t}</span>)}
@@ -33,7 +33,7 @@ export function ProductCard({ product, index = 0, priority = false }: { product:
           {off > 0 && product.oldPrice && <s className="text-[13px] text-mute">{formatPrice(product.oldPrice)}</s>}
         </p>
         <p className="flex items-center gap-2 text-xs text-graphite"><span className={`size-2 rounded-full ${product.inStock ? "bg-ink" : "bg-silver"}`} />{product.inStock ? "In stock" : "Out of stock"}</p>
-        <Link href={href} className="mt-2 flex items-center justify-center rounded-xl bg-ink py-3 text-[11px] font-bold tracking-[.18em] sm:mt-3 sm:py-3.5 sm:text-xs sm:tracking-[.22em] text-white transition hover:-translate-y-0.5 hover:bg-graphite">BUY NOW</Link>
+        <Link href={href} className="mt-2 flex items-center justify-center rounded-md bg-ink py-3 text-[11px] font-bold tracking-[.18em] sm:mt-3 sm:py-3.5 sm:text-xs sm:tracking-[.22em] text-white transition hover:-translate-y-0.5 hover:bg-graphite">BUY NOW</Link>
       </div>
     </article>
   );

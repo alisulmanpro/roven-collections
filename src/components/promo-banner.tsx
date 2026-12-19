@@ -18,7 +18,7 @@ export function PromoBanner() {
         </div>
         <ol className="flex flex-[1_1_420px] flex-col justify-center gap-4 p-8 sm:p-11">
           {steps.map((s) => (
-            <li key={s.n} className="flex items-center gap-5 rounded-[20px] border border-cream/15 px-6 py-5 transition-transform duration-300 hover:-translate-y-1">
+            <li key={s.n} className="flex items-center gap-5 rounded-lg border border-cream/15 px-6 py-5 transition-transform duration-300 hover:-translate-y-1">
               <span className="font-display text-5xl leading-none font-extrabold text-transparent" style={{ WebkitTextStroke: "1.5px #d1d1d1" }}>{s.n}</span>
               <div><div className="font-display text-2xl font-bold tracking-[.06em] uppercase">{s.t}</div><div className="mt-0.5 text-sm text-[#a3a3a3]">{s.d}</div></div>
             </li>

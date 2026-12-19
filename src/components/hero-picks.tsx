@@ -22,9 +22,9 @@ export function HeroPicks({ picks }: { picks: Pick[] }) {
   const p = picks[Math.min(i, picks.length - 1)];
   if (!p) return null;
   return (
-    <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} className="w-full max-w-[360px] rounded-[24px] border border-white/20 bg-black/35 p-3 backdrop-blur-md">
-      <Link href={`/products/${p.product.id}`} className="flex items-center gap-4 rounded-[18px] bg-white p-3 text-ink transition hover:-translate-y-0.5">
-        <div className="relative size-[88px] flex-none overflow-hidden rounded-[14px] bg-card">
+    <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} className="w-full max-w-[360px] rounded-xl border border-white/20 bg-black/35 p-3 backdrop-blur-md">
+      <Link href={`/products/${p.product.id}`} className="flex items-center gap-4 rounded-lg bg-white p-3 text-ink transition hover:-translate-y-0.5">
+        <div className="relative size-[88px] flex-none overflow-hidden rounded-md bg-card">
           <ProductImage product={p.product} drawingWidth={60} sizes="88px" />
           {p.off > 0 && <span className="absolute top-1 left-1 rounded-full bg-ink px-1.5 py-0.5 font-display text-[11px] leading-none font-bold text-white">{p.off}% OFF</span>}
         </div>

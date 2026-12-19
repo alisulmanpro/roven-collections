@@ -13,8 +13,8 @@ export function TrustCards() {
     <section aria-label="Why shop with us" className="mx-auto max-w-[1280px] px-5 pt-10 sm:px-10">
       <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {items.map(({ Icon, title, text }) => (
-          <li key={title} className="group flex flex-col gap-4 rounded-[22px] border border-line bg-white p-5 transition duration-300 hover:-translate-y-1 hover:border-ink sm:p-7">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-ink text-white transition group-hover:scale-105 sm:size-14"><Icon size={26} /></span>
+          <li key={title} className="group flex flex-col gap-4 rounded-lg border border-line bg-white p-5 transition duration-300 hover:-translate-y-1 hover:border-ink sm:p-7">
+            <span className="flex size-12 items-center justify-center rounded-lg bg-ink text-white transition group-hover:scale-105 sm:size-14"><Icon size={26} /></span>
             <div>
               <h3 className="font-display text-xl leading-tight font-bold tracking-[.06em] uppercase sm:text-2xl">{title}</h3>
               <p className="mt-1.5 text-[13px] leading-[1.55] text-mute sm:text-sm">{text}</p>

@@ -10,18 +10,17 @@ const tiles = [
   { bg: "#616161", fg: "#ffffff", line: "rgba(255,255,255,.4)", look: { accent: "#f1f1f1", dial: "#141414", ink: "#f1f1f1" } },
 ];
 
-/** Three category tiles in a row you can swipe or scroll sideways. Each one opens the list for that category (/products?category=...). Unisex has no tile. */
-const SHOWN = categories.filter((c) => c.id !== "unisex");
+/** Three category tiles in a row you can swipe or scroll sideways. Each one opens the list for that category (/products?category=...). */
 
 export function CategoryGrid() {
   return (
     <section id="categories" aria-label="Shop by category" className="mx-auto max-w-[1280px] scroll-mt-24 px-6 pt-24 sm:px-10">
       <SectionHeading eyebrow="Browse" first="Shop by" accent="category" />
       <div className="no-scrollbar -mx-6 mt-9 flex snap-x snap-mandatory scroll-px-6 gap-5 overflow-x-auto scroll-smooth px-6 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0">
-        {SHOWN.map((c, k) => {
-          const t = tiles[categories.indexOf(c) % tiles.length]!;
+        {categories.map((c, k) => {
+          const t = tiles[k === 2 ? 3 : k]!;
           return (
-            <Link key={c.id} href={`/products?category=${c.id}`} data-reveal style={{ "--d": `${k * 0.07}s`, background: t.bg, color: t.fg } as React.CSSProperties} className="group relative block h-[320px] w-[78%] flex-none snap-start overflow-hidden sm:w-[380px] rounded-[26px] border border-transparent transition-all duration-500 hover:-translate-y-1.5 hover:border-ink">
+            <Link key={c.id} href={`/products?category=${c.id}`} data-reveal style={{ "--d": `${k * 0.07}s`, background: t.bg, color: t.fg } as React.CSSProperties} className="group relative block h-[320px] w-[78%] flex-none snap-start overflow-hidden sm:w-[380px] rounded-xl border border-transparent transition-all duration-500 hover:-translate-y-1.5 hover:border-ink">
               <div className="absolute top-5 left-6 font-display text-[80px] leading-none font-extrabold text-transparent" style={{ WebkitTextStroke: `1.5px ${t.line}` }}>0{k + 1}</div>
               <div className="absolute -top-8 -right-3.5 rotate-[-14deg] transition-transform duration-700 group-hover:rotate-0 group-hover:scale-105">
                 <Watch look={t.look} label="" className="block h-[210px] w-[150px]" />
