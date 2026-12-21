@@ -90,3 +90,25 @@ body { background: var(--color-paper); color: var(--color-umber); font-family: v
 /* Scrolls with a swipe or the wheel, but the bar itself stays hidden. */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Keyboard accessibility: keep focus visible without changing pointer interactions. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
+/* Keep in-page destinations clear of the sticky storefront header. */
+:where(section, article, [id]):target {
+  scroll-margin-top: 6rem;
+}
+
+::selection {
+  background: #dbeafe;
+  color: #0a0a0a;
+}
+
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
