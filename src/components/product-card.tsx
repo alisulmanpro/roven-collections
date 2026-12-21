@@ -27,13 +27,13 @@ export function ProductCard({ product, index = 0, priority = false }: { product:
       </Link>
       <div className="flex flex-1 flex-col gap-1 px-3.5 pt-3.5 pb-3.5 sm:gap-1.5 sm:px-5 sm:pt-4.5 sm:pb-5">
         <div className="hidden text-[10px] font-semibold tracking-[.24em] text-steel uppercase sm:block">Roven Collection &middot; No. {product.no}</div>
-        <h3 className="font-display text-xl leading-[1.1] font-bold tracking-[.06em] sm:text-[26px] sm:tracking-[.08em]"><Link href={href}>{product.name}</Link></h3>
-        <p className="flex items-baseline gap-2.5">
+        <h3 className="min-h-[2.35em] line-clamp-2 font-display text-base leading-[1.18] font-bold tracking-[.045em] sm:text-[26px] sm:tracking-[.08em]"><Link href={href}>{product.name}</Link></h3>
+        <p className="flex min-h-7 flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="font-display text-lg font-bold sm:text-2xl">{formatPrice(product.price)}</span>
           {off > 0 && product.oldPrice && <s className="text-[13px] text-mute">{formatPrice(product.oldPrice)}</s>}
         </p>
-        <p className="flex items-center gap-2 text-xs text-graphite"><span className={`size-2 rounded-full ${product.inStock ? "bg-ink" : "bg-silver"}`} />{product.inStock ? "In stock" : "Out of stock"}</p>
-        <Link href={href} className="mt-2 flex items-center justify-center rounded-md bg-ink py-3 text-[11px] font-bold tracking-[.18em] sm:mt-3 sm:py-3.5 sm:text-xs sm:tracking-[.22em] text-white transition hover:-translate-y-0.5 hover:bg-graphite">BUY NOW</Link>
+        <p className="flex min-h-5 items-center gap-2 text-xs text-graphite"><span className={`size-2 rounded-full ${product.inStock ? "bg-ink" : "bg-silver"}`} />{product.inStock ? "In stock" : "Out of stock"}</p>
+        <Link href={href} className="mt-auto flex min-h-12 w-full items-center justify-center rounded-md bg-ink px-3 py-3.5 text-xs font-bold tracking-[.16em] text-white transition hover:-translate-y-0.5 hover:bg-graphite sm:mt-3 sm:min-h-[54px] sm:text-sm sm:tracking-[.2em]">BUY NOW</Link>
       </div>
     </article>
   );

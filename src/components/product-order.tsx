@@ -108,18 +108,18 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
           </ProductGallery>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-5 sm:px-6">
+        <div className="mt-5 flex flex-col items-stretch gap-4 rounded-2xl bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-6">
           <div>
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-3xl font-semibold">{formatPrice(product.price)}</span>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
+              <span className="font-display text-[32px] leading-none font-bold tracking-[-.035em] sm:text-4xl">{formatPrice(product.price)}</span>
               {off > 0 && product.oldPrice && <s className="text-base text-mute">{formatPrice(product.oldPrice)}</s>}
             </div>
-            <div className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-[#606060]">
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold text-[#4a4a4a]">
               {off > 0 && product.price !== null && product.oldPrice ? <span className="rounded-md bg-ink px-2 py-0.5 text-xs text-silver">Save {formatPrice(product.oldPrice - product.price)}</span> : null}
               {product.inStock ? <><Check size={18} />In stock &middot; ready to ship</> : <span className="text-[#4f4f4f]">Out of stock</span>}
             </div>
           </div>
-          <a href="#order" className="flex cursor-pointer items-center justify-center gap-3 rounded-lg bg-ink px-7 py-4 text-sm font-semibold text-paper transition-all duration-300 hover:-translate-y-0.5 hover:bg-silver hover:text-ink">
+          <a href="#order" className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-lg bg-ink px-7 py-4 text-base font-bold text-paper shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-silver hover:text-ink sm:w-auto sm:min-w-[190px]">
             Buy now <ArrowUpRight size={16} />
           </a>
         </div>
