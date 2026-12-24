@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { CloseIcon, MenuIcon } from "./icons";
 
@@ -17,18 +17,20 @@ const menuLinks = [
   { href: "/contact#support", label: "Help & Support", emphasis: false },
 ];
 
+const subscribeNoop = () => () => {};
+
 /** Clean, accessible mobile navigation drawer. */
 export function MobileMenu(_props: { links: MenuLink[] }) {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  // True only in the browser, so the drawer portal never renders on the server.
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
 
-  useEffect(() => setMounted(true), []);
-
   useEffect(() => {
     if (!open) return;
+    const trigger = triggerRef.current;
     const previousOverflow = document.body.style.overflow;
     const focusable = () =>
       panelRef.current?.querySelectorAll<HTMLElement>(
@@ -62,7 +64,7 @@ export function MobileMenu(_props: { links: MenuLink[] }) {
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
-      triggerRef.current?.focus();
+      trigger?.focus();
     };
   }, [open]);
 

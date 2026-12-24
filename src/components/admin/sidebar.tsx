@@ -9,7 +9,7 @@ export function SidebarBody({ user, badges, onNavigate }: { user: { name: string
     <div className="flex h-full flex-col bg-gradient-to-b from-[#141414] to-[#070707] pb-[18px] pt-[26px] text-white">
       <div className="flex items-center gap-3 px-6 pb-[26px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/roven-mark.png" alt="Roven Collections logo" width={46} className="block w-[46px] [filter:brightness(0)_invert(1)]" />
+        <img src="/brand/roven-mark.png" alt="Roven Collection logo" width={46} className="block w-[46px] [filter:brightness(0)_invert(1)]" />
         <div>
           <div className="font-display text-[22px] font-bold leading-none tracking-[.1em]">ROVEN</div>
           <div className="mt-[5px] text-[10px] font-medium tracking-[.28em] text-[#a8a8a8]">COLLECTIONS</div>
