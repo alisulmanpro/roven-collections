@@ -17,6 +17,9 @@ export function refresh(tag: keyof typeof TAG): void {
 export type ProductSummary = Product & { oldPrice: number | null; inStock: boolean };
 export type ProductDetail = ProductSummary & {
   description: string | null;
+  /** Set by the team in the admin panel; used for the page title and search snippet when filled in. */
+  seoTitle: string | null;
+  seoDescription: string | null;
   images: { url: string; alt: string | null }[];
   colours: { name: string; hex: string | null; inStock: boolean }[];
 };
@@ -50,6 +53,8 @@ function toDetail(r: Row): ProductDetail {
   return {
     ...toSummary(r),
     description: r.description,
+    seoTitle: r.seoTitle?.trim() || null,
+    seoDescription: r.seoDescription?.trim() || null,
     images: r.images.map((i) => ({ url: i.url, alt: i.alt })),
     colours: r.colours.map((c) => ({ name: c.name, hex: c.hex, inStock: c.stock > 0 })),
   };
@@ -125,7 +130,7 @@ export async function getProduct(slug: string): Promise<ProductDetail | null> {
     () => cachedOne(slug),
     () => {
       const p = staticProducts.find((x) => x.id === slug);
-      return p ? { ...staticSummary(p), description: null, images: [], colours: [] } : null;
+      return p ? { ...staticSummary(p), description: null, seoTitle: null, seoDescription: null, images: [], colours: [] } : null;
     },
   );
 }

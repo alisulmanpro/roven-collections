@@ -25,19 +25,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProduct(slug);
   if (!product) return {};
-  const description = `${product.name} by Roven Collection. ${product.kind}. ${formatPrice(product.price)}. Cash on delivery across Pakistan.`;
+  const description =
+    product.seoDescription ?? `${product.name} by Roven Collection. ${product.kind}. ${formatPrice(product.price)}. Cash on delivery across Pakistan.`;
+  // An SEO title from the admin panel is used as written (no " | Roven Collection" added twice).
+  const shareTitle = product.seoTitle ?? `${product.name} | Roven Collection`;
+  // No product photo yet: share the site's default picture (src/app/opengraph-image.tsx).
+  const shareImage = product.image ?? "/opengraph-image";
   return {
-    title: product.name,
+    title: product.seoTitle ? { absolute: product.seoTitle } : product.name,
     description,
     alternates: { canonical: `/products/${product.id}` },
     openGraph: {
       type: "website",
-      title: `${product.name} | Roven Collection`,
+      title: shareTitle,
       description,
       url: `/products/${product.id}`,
-      ...(product.image && { images: [{ url: product.image, alt: `${product.name} watch` }] }),
+      images: [{ url: shareImage, alt: product.image ? `${product.name} watch` : "Roven Collection" }],
     },
-    twitter: { card: "summary_large_image", title: `${product.name} | Roven Collection`, description, ...(product.image && { images: [product.image] }) },
+    twitter: { card: "summary_large_image", title: shareTitle, description, images: [shareImage] },
   };
 }
 
