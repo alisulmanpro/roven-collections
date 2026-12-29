@@ -7,21 +7,24 @@ import { splitTags } from "@/lib/tags";
 import { percentOff } from "./product-card";
 import { getProducts } from "@/server/catalog";
 
-const isTopSeller = (tag?: string) => splitTags(tag).some((t) => t.replace(/[\s_-]/g, "").toUpperCase() === "TOPSELLER");
+// "Top seller" and "Bestseller" mean the same thing, so either tag puts a watch in the card.
+const TOP_SELLER_TAGS = new Set(["TOPSELLER", "BESTSELLER"]);
+const isTopSeller = (tag?: string) => splitTags(tag).some((t) => TOP_SELLER_TAGS.has(t.replace(/[\s_-]/g, "").toUpperCase()));
 
 /**
  * Top of the home page: a full-width video with the headline on it.
  * Everything that changes comes from the database: the "New" pill is the watch added last,
- * and the card shows the watches tagged TOPSELLER (the newest watch when none is tagged).
+ * and the card shows the watches tagged TOPSELLER or BESTSELLER (the newest watch, labelled "New in", when none is tagged).
  */
 export async function Hero() {
   const products = await getProducts();
   const newest = [...products].sort((a, b) => (parseInt(b.no, 10) || 0) - (parseInt(a.no, 10) || 0))[0];
   const tagged = products.filter((p) => isTopSeller(p.tag)).slice(0, 4);
   const shown = tagged.length ? tagged : newest ? [newest] : [];
+  const label = tagged.length ? "TOP SELLER" : "NEW IN";
   const picks: Pick[] = shown.map((p) => {
     const off = percentOff(p);
-    return { product: p, price: formatPrice(p.price), oldPrice: off > 0 ? formatPrice(p.oldPrice) : null, off };
+    return { product: p, price: formatPrice(p.price), oldPrice: off > 0 ? formatPrice(p.oldPrice) : null, off, label };
   });
 
   return (
