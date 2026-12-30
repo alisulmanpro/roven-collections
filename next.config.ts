@@ -20,7 +20,8 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=()" },
-          { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+          // No includeSubDomains: other subdomains (e.g. mail) may not all use HTTPS yet.
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
         ],
       },
     ];
