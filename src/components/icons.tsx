@@ -22,6 +22,13 @@ export const ChatIcon = (p: IconProps) => (<Svg {...p}><path d="M4 5h16v11H10l-5
 export const ReturnIcon = (p: IconProps) => (<Svg {...p}><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" {...s} /></Svg>);
 export const TagIcon = (p: IconProps) => (<Svg {...p}><path d="M3 12V4h8l10 10-8 8z" {...s} /><circle cx="7.5" cy="8.5" r="1.3" {...s} /></Svg>);
 export const FilterIcon = (p: IconProps) => (<Svg {...p}><path d="M4 7h10M18 7h2M4 17h2M10 17h10" {...s} strokeLinecap="round" /><circle cx="16" cy="7" r="2" {...s} /><circle cx="8" cy="17" r="2" {...s} /></Svg>);
+export const HomeIcon = (p: IconProps) => (<Svg {...p}><path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5" {...s} /></Svg>);
+export const GridIcon = (p: IconProps) => (<Svg {...p}><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" {...s} /></Svg>);
+export const WatchIcon = (p: IconProps) => (<Svg {...p}><circle cx="12" cy="12" r="6" {...s} /><path d="M12 9v3l2 1.5M9 2.5h6l.8 3.5M9 21.5h6l.8-3.5M8.2 6L9 2.5M8.2 18L9 21.5" {...s} /></Svg>);
+export const PackageIcon = (p: IconProps) => (<Svg {...p}><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9" {...s} /></Svg>);
+export const HelpIcon = (p: IconProps) => (<Svg {...p}><circle cx="12" cy="12" r="9" {...s} /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.2v.1" {...s} strokeLinecap="round" /></Svg>);
+export const InfoIcon = (p: IconProps) => (<Svg {...p}><circle cx="12" cy="12" r="9" {...s} /><path d="M12 11v6M12 7.5v.1" {...s} strokeLinecap="round" /></Svg>);
+export const MailIcon = (p: IconProps) => (<Svg {...p}><path d="M3 6h18v12H3zM3 7l9 6 9-6" {...s} /></Svg>);
 export const MenuIcon = (p: IconProps) => (<Svg {...p}><path d="M4 7h16M4 12h16M4 17h16" {...s} strokeLinecap="round" /></Svg>);
 export const CloseIcon = (p: IconProps) => (<Svg {...p}><path d="M6 6l12 12M18 6L6 18" {...s} strokeLinecap="round" /></Svg>);
 export const WhatsAppIcon = (p: IconProps) => (

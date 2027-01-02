@@ -1,27 +1,44 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { CloseIcon, MenuIcon } from "./icons";
+import { generalChatLink } from "@/lib/whatsapp";
+import { CloseIcon, GridIcon, HelpIcon, HomeIcon, InfoIcon, MailIcon, MenuIcon, PackageIcon, TruckIcon, WatchIcon, WhatsAppIcon } from "./icons";
 
-type MenuLink = { href: string; label: string };
+type Item = { href: string; label: string; icon: ReactNode };
 
-const menuLinks = [
-  { href: "/", label: "Home", emphasis: true },
-  { href: "/#categories", label: "Categories", emphasis: true },
-  { href: "/delivery", label: "Track Your Order", emphasis: false },
-  { href: "/contact", label: "Contact Us", emphasis: true },
-  { href: "/about", label: "About Us", emphasis: false },
-  { href: "/contact#faqs", label: "FAQs", emphasis: false },
-  { href: "/contact#support", label: "Help & Support", emphasis: false },
+const groups: { title: string; items: Item[] }[] = [
+  {
+    title: "Shop",
+    items: [
+      { href: "/", label: "Home", icon: <HomeIcon size={19} /> },
+      { href: "/products", label: "All watches", icon: <WatchIcon size={19} /> },
+      { href: "/#categories", label: "Categories", icon: <GridIcon size={19} /> },
+    ],
+  },
+  {
+    title: "Help",
+    items: [
+      { href: "/track", label: "Track your order", icon: <PackageIcon size={19} /> },
+      { href: "/delivery", label: "Delivery", icon: <TruckIcon size={19} /> },
+      { href: "/faq", label: "FAQs", icon: <HelpIcon size={19} /> },
+      { href: "/contact", label: "Contact us", icon: <MailIcon size={19} /> },
+      { href: "/about", label: "About us", icon: <InfoIcon size={19} /> },
+    ],
+  },
 ];
+
+/** The page an item points to, without #anchor or ?query, for the active state. */
+const pathOf = (href: string) => href.split(/[?#]/)[0] || "/";
 
 const subscribeNoop = () => () => {};
 
-/** Clean, accessible mobile navigation drawer. */
-export function MobileMenu(_props: { links: MenuLink[] }) {
+/** Mobile navigation drawer: grouped links with icons, the current page highlighted, WhatsApp at the bottom. */
+export function MobileMenu() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   // True only in the browser, so the drawer portal never renders on the server.
   const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -100,15 +117,10 @@ export function MobileMenu(_props: { links: MenuLink[] }) {
             aria-label="Mobile navigation"
             aria-modal="true"
             role="dialog"
-            className={`absolute inset-y-0 right-0 flex h-[100dvh] w-[min(90vw,400px)] flex-col overflow-y-auto border-l border-line bg-paper px-6 pb-7 pt-6 shadow-[-20px_0_60px_-30px_rgba(0,0,0,.35)] transition-transform duration-300 ease-out sm:px-9 sm:pt-8 ${open ? "translate-x-0" : "translate-x-full"}`}
+            className={`absolute inset-y-0 right-0 flex h-[100dvh] w-[min(88vw,380px)] flex-col overflow-y-auto rounded-l-3xl bg-paper px-5 pb-6 pt-6 shadow-[-20px_0_60px_-30px_rgba(0,0,0,.35)] transition-transform duration-300 ease-out sm:px-9 sm:pt-8 ${open ? "translate-x-0" : "translate-x-full"}`}
           >
-            <div className="flex items-center justify-between border-b border-line pb-5">
-              <Link
-                href="/"
-                onClick={() => setOpen(false)}
-                aria-label="Roven Collection home"
-                className="flex flex-col gap-1"
-              >
+            <div className="flex items-center justify-between pb-6">
+              <Link href="/" onClick={() => setOpen(false)} aria-label="Roven Collection home" className="flex flex-col gap-1">
                 <span className="font-display text-[22px] font-bold leading-none tracking-[.28em]">ROVEN</span>
                 <span className="pl-0.5 text-[9px] font-semibold tracking-[.48em] text-steel">COLLECTION</span>
               </Link>
@@ -117,40 +129,48 @@ export function MobileMenu(_props: { links: MenuLink[] }) {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close menu"
-                className="flex size-10 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-ink transition-colors hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+                className="flex size-10 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-ink transition-colors hover:bg-ink hover:text-white"
               >
                 <CloseIcon size={18} />
               </button>
             </div>
 
-            <div className="pb-3 pt-7">
-              <span className="text-[10px] font-semibold uppercase tracking-[.25em] text-steel">Menu</span>
-            </div>
+            {groups.map((g) => (
+              <div key={g.title} className="mb-6">
+                <div className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.25em] text-steel">{g.title}</div>
+                <ul className="flex flex-col gap-1">
+                  {g.items.map((item) => {
+                    // Anchors on the home page (like Categories) are never "active"; only real pages are.
+                    const active = !item.href.includes("#") && pathOf(item.href) === pathname;
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          onClick={() => setOpen(false)}
+                          aria-current={active ? "page" : undefined}
+                          className={`group flex min-h-[52px] items-center gap-3.5 rounded-xl px-3 transition-colors duration-200 ${active ? "bg-ink text-paper" : "text-ink hover:bg-card"}`}
+                        >
+                          <span className={`flex size-9 flex-none items-center justify-center rounded-lg ${active ? "bg-white/10 text-paper" : "bg-card text-ink group-hover:bg-white"}`}>{item.icon}</span>
+                          <span className="flex-1 font-display text-[18px] font-semibold tracking-[.03em]">{item.label}</span>
+                          {active ? (
+                            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[.12em]">Here</span>
+                          ) : (
+                            <span aria-hidden="true" className="text-steel transition-transform duration-200 group-hover:translate-x-0.5">›</span>
+                          )}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
 
-            <ul className="flex flex-col">
-              {menuLinks.map((link, index) => (
-                <li key={link.href + link.label} className="border-b border-line/90">
-                  <Link
-                    href={link.href}
-                    onClick={() => setOpen(false)}
-                    className="group flex min-h-[59px] items-center justify-between gap-4 py-3 text-ink transition-colors duration-200 hover:text-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                  >
-                    <span className="flex items-center gap-4">
-                      <span className="w-5 text-[10px] tabular-nums tracking-wider text-steel">0{index + 1}</span>
-                      <span className={`font-display text-[19px] tracking-[.035em] ${link.emphasis ? "font-semibold" : "font-medium"}`}>
-                        {link.label}
-                      </span>
-                    </span>
-                    <span aria-hidden="true" className="text-lg text-steel transition-transform duration-200 group-hover:translate-x-1">↗</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-auto border-t border-line pt-5">
-              <p className="text-center text-[9px] font-medium uppercase tracking-[.25em] text-steel">
-                Roven Collection
-              </p>
+            <div className="mt-auto rounded-2xl bg-ink p-5 text-paper">
+              <p className="font-serif text-2xl leading-tight">Need help choosing?</p>
+              <p className="mt-1.5 text-[13px] leading-6 text-[#c4c4c4]">Message us on WhatsApp. Cash on delivery across Pakistan.</p>
+              <a href={generalChatLink} target="_blank" rel="noopener noreferrer" className="mt-4 flex items-center justify-center gap-2.5 rounded-lg bg-silver px-4 py-3 text-sm font-semibold text-ink transition hover:bg-cream">
+                <WhatsAppIcon size={20} /> Chat on WhatsApp
+              </a>
             </div>
           </nav>
         </div>,
