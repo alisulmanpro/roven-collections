@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getPublicSettings } from "@/server/catalog";
+import { SEO_PAGE_KEYS } from "@/lib/seo";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PriceFilter } from "@/components/price-filter";
@@ -22,9 +24,11 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const { category } = await searchParams;
   const parsed = categorySchema.safeParse(category);
   const title = parsed.success ? categoryTitle(parsed.data) : "All watches";
+  // The SEO panel's text is for the plain "All watches" page; category pages keep their own titles.
+  const s = parsed.success ? {} : await getPublicSettings();
   return {
-    title,
-    description: `${title} from Roven Collection. Order online and pay cash on delivery anywhere in Pakistan.`,
+    title: s[SEO_PAGE_KEYS.productsTitle] ? { absolute: s[SEO_PAGE_KEYS.productsTitle] } : title,
+    description: s[SEO_PAGE_KEYS.productsDescription] || `${title} from Roven Collection. Order online and pay cash on delivery anywhere in Pakistan.`,
     alternates: { canonical: parsed.success ? `/products?category=${parsed.data}` : "/products" },
   };
 }

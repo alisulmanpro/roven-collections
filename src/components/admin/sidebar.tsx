@@ -17,7 +17,7 @@ export function SidebarBody({ user, badges, onNavigate }: { user: { name: string
       </div>
       <div className="px-[26px] pb-2 text-[10px] font-semibold tracking-[.16em] text-[#7a7a7a]">MENU</div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <NavLinks badges={badges} onNavigate={onNavigate} />
+        <NavLinks role={user.role} badges={badges} onNavigate={onNavigate} />
       </div>
       <div className="mx-3.5 mt-4 flex shrink-0 items-center gap-3 rounded-xl bg-white/[.07] p-3.5">
         <div className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-[#0b0b0b]">{initials(user.name)}</div>

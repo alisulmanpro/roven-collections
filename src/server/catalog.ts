@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db, hasDatabase } from "@/lib/db";
 import { categories as staticCategories, filterProducts, staticProducts } from "@/lib/products";
 import { watchLookSchema, type Category, type Product } from "@/lib/schemas";
+import { SEO_PAGE_KEYS } from "@/lib/seo";
 
 /** Cache tags. Admin APIs call revalidateTag() with these after a change. */
 export const TAG = { products: "products", categories: "categories", settings: "settings", news: "news" } as const;
@@ -101,7 +102,7 @@ const cachedCategories = unstable_cache(
 );
 
 /** Settings the website is allowed to show. Nothing else is ever public. */
-export const PUBLIC_SETTINGS = ["announcement", "delivery_note", "news_speed"] as const;
+export const PUBLIC_SETTINGS = ["announcement", "delivery_note", "news_speed", ...Object.values(SEO_PAGE_KEYS)] as const;
 
 const cachedSettings = unstable_cache(
   async () => {

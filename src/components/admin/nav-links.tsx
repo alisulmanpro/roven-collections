@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { NAV, navIcons } from "./icons";
 
 /** Sidebar menu. Highlights the page you are on. `badges` shows counts, e.g. { orders: 7 }. */
-export function NavLinks({ badges = {}, onNavigate }: { badges?: Record<string, number>; onNavigate?: () => void }) {
+export function NavLinks({ role, badges = {}, onNavigate }: { role?: string; badges?: Record<string, number>; onNavigate?: () => void }) {
   const path = usePathname();
   return (
     <nav aria-label="Admin" className="flex flex-col">
-      {NAV.map((item) => {
+      {NAV.filter((item) => !item.roles || (role !== undefined && item.roles.includes(role))).map((item) => {
         const on = item.href === "/admin" ? path === "/admin" : path.startsWith(item.href);
         const badge = badges[item.icon];
         return (
