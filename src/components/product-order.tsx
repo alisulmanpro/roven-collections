@@ -166,7 +166,10 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
             {state.orderNo && <p className="mt-2 text-sm text-silver">Order number: {state.orderNo}</p>}
             <p className="mt-3 text-[15px] leading-7 text-[#c4c4c4]">Thank you. We will call or message you shortly to confirm your order. You pay cash when the watch arrives.</p>
             <p className="mt-2 text-[13px] leading-6 text-[#9f9f9f]">{deliveryNote?.trim() || DEFAULT_DELIVERY_NOTE}</p>
-            <Link href="/products" className="mt-5 inline-block rounded-lg border border-silver px-5 py-3 text-sm font-semibold text-silver transition hover:bg-silver hover:text-ink">Continue shopping</Link>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link href="/track" className="inline-block rounded-lg bg-silver px-5 py-3 text-sm font-semibold text-ink transition hover:bg-cream">Track your order</Link>
+              <Link href="/products" className="inline-block rounded-lg border border-silver px-5 py-3 text-sm font-semibold text-silver transition hover:bg-silver hover:text-ink">Continue shopping</Link>
+            </div>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-7 flex flex-col gap-3.5 rounded-2xl bg-card p-6 sm:p-7" noValidate>

@@ -259,3 +259,27 @@ model NewsItem {
 
   @@map("news_items")
 }
+
+enum ContactTopic {
+  order
+  collab
+  wholesale
+  feedback
+  other
+}
+
+/// Message sent from the Contact page. Read and answered in Admin → Messages.
+model ContactMessage {
+  id        Int          @id @default(autoincrement())
+  name      String
+  /// Normalised as 923XXXXXXXXX when given.
+  phone     String?
+  email     String?
+  topic     ContactTopic
+  message   String
+  handled   Boolean      @default(false)
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  @@index([handled, createdAt])
+  @@map("contact_messages")
+}

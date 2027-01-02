@@ -30,7 +30,7 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2.5">
           <SearchModal />
-          <MobileMenu links={links} />
+          <MobileMenu />
         </div>
       </div>
     </header>

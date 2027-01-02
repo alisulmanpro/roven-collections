@@ -16,8 +16,11 @@ export const dynamic = "force-dynamic";
 export default async function PanelLayout({ children, topbar }: { children: React.ReactNode; topbar: React.ReactNode }) {
   const user = await getSessionUser();
   if (!user) redirect("/admin/login");
-  const waiting = await db().order.count({ where: { isTest: false, status: "new" } });
-  const badges = waiting ? { orders: waiting } : undefined;
+  const [waiting, newMessages] = await Promise.all([
+    db().order.count({ where: { isTest: false, status: "new" } }),
+    user.role === "admin" ? db().contactMessage.count({ where: { handled: false } }) : Promise.resolve(0),
+  ]);
+  const badges = waiting || newMessages ? { ...(waiting && { orders: waiting }), ...(newMessages && { messages: newMessages }) } : undefined;
 
   return (
     <AdminQueryProvider>
