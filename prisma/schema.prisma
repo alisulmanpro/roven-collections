@@ -283,3 +283,23 @@ model ContactMessage {
   @@index([handled, createdAt])
   @@map("contact_messages")
 }
+
+/// When each alert number last messaged the shop's WhatsApp number. WhatsApp only
+/// delivers plain-text messages within 24 hours of that, so alerts wait otherwise.
+model WhatsappContact {
+  number        String   @id
+  lastInboundAt DateTime @map("last_inbound_at")
+
+  @@map("whatsapp_contacts")
+}
+
+/// Order alerts held until the number opens the 24-hour window again.
+model WhatsappQueued {
+  id        Int      @id @default(autoincrement())
+  to        String
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([to, createdAt])
+  @@map("whatsapp_queue")
+}
