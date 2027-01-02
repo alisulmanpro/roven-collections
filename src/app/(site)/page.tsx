@@ -53,10 +53,11 @@ export default async function Home({ searchParams }: Props) {
         <div className="flex flex-wrap items-end justify-between gap-x-5">
           <SectionHeading eyebrow="The catalogue" first="All" accent="watches" />
           <FilterToggle>
-            <div className="flex flex-wrap gap-2.5" role="group" aria-label="Filter by category">
-              <Link href="/products" className="rounded-full border border-ink bg-ink px-5 py-2.5 text-xs font-semibold tracking-[.16em] text-white">ALL</Link>
+            {/* One row that scrolls sideways on phones (no awkward two-line wrap), wraps on wider screens. */}
+            <div className="no-scrollbar -mx-6 flex snap-x gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Filter by category">
+              <Link href="/products" className="shrink-0 snap-start rounded-full border border-ink bg-ink px-4 py-2 text-[11px] font-semibold tracking-[.12em] whitespace-nowrap text-white uppercase sm:px-5 sm:py-2.5 sm:text-xs">All</Link>
               {categories.map((c) => (
-                <Link key={c.id} href={`/products?category=${c.id}`} className="rounded-full border border-[#d1d1d1] bg-white px-5 py-2.5 text-xs font-semibold tracking-[.16em] uppercase transition hover:border-ink">{c.name}</Link>
+                <Link key={c.id} href={`/products?category=${c.id}`} className="shrink-0 snap-start rounded-full border border-[#d1d1d1] bg-white px-4 py-2 text-[11px] font-semibold tracking-[.12em] whitespace-nowrap uppercase transition hover:border-ink sm:px-5 sm:py-2.5 sm:text-xs">{c.name}</Link>
               ))}
             </div>
           </FilterToggle>
