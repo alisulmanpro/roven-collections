@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { privacy } from "./admin-orders";
 import type { SessionUser } from "./auth";
+import { ALERT_KEYS, parseAlertNumbers, whatsappConfigured } from "./notify/whatsapp";
 
 export type CustomerRow = {
   id: number;
@@ -38,7 +39,7 @@ export async function getCustomerRows(user: SessionUser): Promise<CustomerRow[]>
 
 export async function getSettingsView() {
   const [settings, cats] = await Promise.all([
-    db().setting.findMany({ where: { key: { in: ["announcement", "delivery_note"] } } }),
+    db().setting.findMany({ where: { key: { in: ["announcement", "delivery_note", ALERT_KEYS.on, ALERT_KEYS.numbers] } } }),
     db().category.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }], select: { id: true, name: true, slug: true, _count: { select: { products: true } } } }),
   ]);
   const get = (k: string) => settings.find((s) => s.key === k)?.value ?? "";
@@ -46,5 +47,6 @@ export async function getSettingsView() {
     announcement: get("announcement"),
     deliveryNote: get("delivery_note"),
     categories: cats.map((c) => ({ id: c.id, name: c.name, slug: c.slug, products: c._count.products })),
+    alerts: { on: get(ALERT_KEYS.on) === "on", numbers: parseAlertNumbers(get(ALERT_KEYS.numbers)), configured: whatsappConfigured() },
   };
 }

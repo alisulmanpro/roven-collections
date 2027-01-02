@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db, hasDatabase } from "@/lib/db";
 import { categories as staticCategories, filterProducts, staticProducts } from "@/lib/products";
 import { watchLookSchema, type Category, type Product } from "@/lib/schemas";
+import { SEO_PAGE_KEYS } from "@/lib/seo";
 
 /** Cache tags. Admin APIs call revalidateTag() with these after a change. */
 export const TAG = { products: "products", categories: "categories", settings: "settings", news: "news" } as const;
@@ -101,7 +102,7 @@ const cachedCategories = unstable_cache(
 );
 
 /** Settings the website is allowed to show. Nothing else is ever public. */
-export const PUBLIC_SETTINGS = ["announcement", "delivery_note", "news_speed"] as const;
+export const PUBLIC_SETTINGS = ["announcement", "delivery_note", "news_speed", ...Object.values(SEO_PAGE_KEYS)] as const;
 
 const cachedSettings = unstable_cache(
   async () => {
@@ -114,7 +115,7 @@ const cachedSettings = unstable_cache(
 
 const cachedNews = unstable_cache(
   async () =>
-    (await db().newsItem.findMany({ where: { live: true }, orderBy: [{ sortOrder: "asc" }, { id: "desc" }], select: { id: true, text: true, link: true } })),
+    (await db().newsItem.findMany({ where: { live: true }, orderBy: [{ sortOrder: "asc" }, { id: "desc" }], select: { id: true, text: true, link: true, endsAt: true } })),
   ["catalog-news"],
   { tags: [TAG.news], revalidate: 60 },
 );
@@ -146,9 +147,18 @@ export async function getCategories(): Promise<{ id: string; name: string }[]> {
   );
 }
 
-/** Live news for the scrolling bar, in the order the admin set. Empty when nothing is live. */
+/**
+ * Live news for the scrolling bar, in the order the admin set. Empty when nothing is live.
+ * Items past their end time are dropped here, on every read, so an ended sale disappears
+ * even while the cached list is still fresh.
+ */
 export async function getLiveNews(): Promise<{ id: number; text: string; link: string | null }[]> {
-  return orFallback(() => cachedNews(), () => []);
+  const now = Date.now();
+  const rows = await orFallback(() => cachedNews(), () => []);
+  // unstable_cache stores JSON, so a date comes back as a string.
+  return rows
+    .filter((n) => !n.endsAt || new Date(n.endsAt).getTime() > now)
+    .map(({ id, text, link }) => ({ id, text, link }));
 }
 
 export async function getPublicSettings(): Promise<Record<string, string>> {

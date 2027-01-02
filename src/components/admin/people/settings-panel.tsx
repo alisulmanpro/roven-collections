@@ -5,9 +5,10 @@ import { useState } from "react";
 import { useAdminRequest } from "../use-admin-request";
 import { useToast } from "../toast";
 import { btnCls, btnSolidCls, cardCls, headingCls, labelCls } from "../ui";
+import { OrderAlertsCard, type AlertsView } from "./order-alerts-card";
 
 type Cat = { id: number; name: string; slug: string; products: number };
-type View = { announcement: string; deliveryNote: string; categories: Cat[] };
+type View = { announcement: string; deliveryNote: string; categories: Cat[]; alerts: AlertsView };
 const inputCls = "min-h-[42px] w-full rounded-[10px] border border-[#d2d2d2] bg-[#fafafa] px-3.5 py-2.5 text-sm outline-none transition hover:border-[#8a8a8a] focus:border-[#0b0b0b] focus:bg-white";
 const smBtn = `${btnCls} !min-h-[34px] !px-3 !py-1.5 !text-xs`;
 const DEFAULT_ANN = "Cash on delivery all across Pakistan";
@@ -101,6 +102,7 @@ export function SettingsPanel({ name, view }: { name: string; view: View | null 
             <button type="button" disabled={busy} className={`${btnSolidCls} mt-4`} onClick={saveText}>Save text</button>
           </section>
         )}
+        {view && <OrderAlertsCard initial={view.alerts} />}
         <section className={cardCls}>
           <h2 className={`${headingCls} mb-3.5 text-2xl`}>Your account</h2>
           <label className={`${labelCls} mb-1.5 block`} htmlFor="s-name">Name</label>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getPublicSettings } from "@/server/catalog";
 import { Suspense } from "react";
 import { FilterToggle } from "@/components/filter-toggle";
 import { CategoryGrid } from "@/components/category-grid";
@@ -11,12 +12,23 @@ import { ProductGridSkeleton } from "@/components/skeletons";
 import { TrustCards } from "@/components/trust-cards";
 import { categories } from "@/lib/products";
 import { siteConfig } from "@/lib/config";
+import { SEO_PAGE_KEYS } from "@/lib/seo";
 import Link from "next/link";
 
-export const metadata: Metadata = {
-  title: { absolute: "Roven Collection | Watches with cash on delivery in Pakistan" },
-  alternates: { canonical: "/" },
-};
+/** Home page title and description: the SEO panel's text when filled in, otherwise the defaults. */
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getPublicSettings();
+  const title = s[SEO_PAGE_KEYS.homeTitle] || "Roven Collection | Watches with cash on delivery in Pakistan";
+  const description = s[SEO_PAGE_KEYS.homeDescription] || undefined;
+  return {
+    title: { absolute: title },
+    ...(description && { description }),
+    alternates: { canonical: "/" },
+    // Google Search Console checks the home page for this tag.
+    ...(s[SEO_PAGE_KEYS.googleVerification] && { verification: { google: s[SEO_PAGE_KEYS.googleVerification] } }),
+    openGraph: { type: "website", siteName: siteConfig.name, locale: "en_PK", title, description: description ?? siteConfig.description, url: "/" },
+  };
+}
 
 type Props = { searchParams: Promise<{ page?: string }> };
 

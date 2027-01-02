@@ -18,7 +18,7 @@ export function ProductImage({ product, drawingWidth = 180, priority = false, si
   if (product.image) {
     return (
       <div className="skel relative h-full w-full">
-        <Image src={product.image} alt={`${product.name} watch`} fill sizes={sizes} priority={priority} className="object-cover" />
+        <Image src={product.image} alt={`${product.name} watch`} fill sizes={sizes} priority={priority} className="object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
       </div>
     );
   }

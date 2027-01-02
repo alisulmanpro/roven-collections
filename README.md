@@ -68,6 +68,20 @@ Public read APIs (`products`, `categories`, `settings/public`) answer with `Cach
 
 Team login uses Supabase Auth with an httpOnly cookie. The first admin is created on the first build when `ROVEN_ADMIN_EMAIL` and `ROVEN_ADMIN_PASSWORD` are set (remove the password variable afterwards). Other env: `NEXT_PUBLIC_ROVEN_SUPABASE_URL`, `NEXT_PUBLIC_ROVEN_SUPABASE_PUBLISHABLE_KEY`, `ROVEN_SUPABASE_SERVICE_ROLE_KEY`.
 
+## WhatsApp order alerts
+
+Off until these are set in Vercel (never in the repo). Then switch alerts on and add numbers in Admin → Settings → Order alerts.
+
+- `ROVEN_WHATSAPP_TOKEN`: permanent access token of the Meta WhatsApp Business app
+- `ROVEN_WHATSAPP_PHONE_NUMBER_ID`: id of the sending business number (not the number itself)
+- `ROVEN_WHATSAPP_TEMPLATE` (optional): approved template with 4 body values: order number, items, city, total. Without it, WhatsApp only delivers to numbers that messaged the shop in the last 24 hours.
+- `ROVEN_WHATSAPP_TEMPLATE_LANG` (optional, default `en`)
+
+## Admin panels
+
+- **SEO** (admin, seo): product search titles and descriptions with a Google preview, home and All watches page text, Google Search Console code.
+- **Developer** (admin, developer): database check, host settings (set or not, never values), cache refresh, audit log.
+
 ## Deploy (Vercel)
 
 The site runs on Vercel (free plan) with the domain's DNS on Cloudflare. Connect the repository in Vercel and add the Supabase integration; the build command is the default `pnpm build`.
