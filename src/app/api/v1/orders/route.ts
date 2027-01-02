@@ -1,7 +1,9 @@
+import { after } from "next/server";
 import { apiOrderSchema } from "@/lib/schemas";
 import { json, route } from "@/server/api/handler";
 import { withIdempotency } from "@/server/api/idempotency";
-import { createOrder, normalisePhone } from "@/server/orders";
+import { notifyNewOrder } from "@/server/notify/whatsapp";
+import { createOrder, normalisePhone, parseOrderNo } from "@/server/orders";
 
 /**
  * POST /api/v1/orders: place a cash on delivery order.
@@ -18,6 +20,13 @@ export const POST = route(
   async ({ req, body }) => {
     // Honeypot: real people leave this empty. Bots get a fake success and nothing is saved.
     if (body.website) return json({ orderNo: "RC-1000", status: "new" }, 201);
-    return withIdempotency(req, "orders", async () => ({ status: 201, body: await createOrder(body) }));
+    return withIdempotency(req, "orders", async () => {
+      const created = await createOrder(body);
+      // WhatsApp alert to the shop after the customer has their answer. Runs once per order
+      // (a repeated request gets the saved answer and does not come here).
+      const id = parseOrderNo(created.orderNo);
+      if (id) after(() => notifyNewOrder(id));
+      return { status: 201, body: created };
+    });
   },
 );
