@@ -6,7 +6,20 @@ import { useAdminRequest } from "../use-admin-request";
 import { useToast } from "../toast";
 import { btnCls, btnSolidCls, cardCls, headingCls, labelCls } from "../ui";
 
-type Item = { id: number; text: string; link: string | null; live: boolean };
+type Item = { id: number; text: string; link: string | null; live: boolean; endsAt: string | null };
+type Patch = { text?: string; live?: boolean; endsAt?: string | null };
+
+// End times are typed and shown in Pakistan time (UTC+5, no daylight saving), the same on the
+// server and in the browser, so the page renders the same text in both places.
+const PKT_OFFSET_MS = 5 * 60 * 60 * 1000;
+/** "2027-01-10T23:59" from the date box (Pakistan time) → ISO time for the API. */
+const toIso = (local: string) => (local ? new Date(`${local}:00+05:00`).toISOString() : null);
+/** ISO time → value for the date box, in Pakistan time. */
+const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() + PKT_OFFSET_MS).toISOString().slice(0, 16) : "");
+const isPast = (local: string) => !!local && new Date(`${local}:00+05:00`).getTime() <= Date.now();
+const ended = (i: Item) => !!i.endsAt && new Date(i.endsAt).getTime() <= Date.now();
+const endLabel = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Karachi", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 type Speed = "slow" | "normal" | "fast";
 type LinkOpt = { value: string; label: string };
 const SPEEDS: { id: Speed; label: string; seconds: number }[] = [
@@ -25,10 +38,11 @@ export function NewsPanel({ items: first, speed: firstSpeed, links, max, maxLett
   const [speed, setSpeed] = useState<Speed>(SPEEDS.some((s) => s.id === firstSpeed) ? (firstSpeed as Speed) : "normal");
   const [text, setText] = useState("");
   const [link, setLink] = useState("");
+  const [endsAt, setEndsAt] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const live = items.filter((i) => i.live);
+  const live = items.filter((i) => i.live && !ended(i));
   const seconds = SPEEDS.find((s) => s.id === speed)!.seconds;
   const patchLocal = (id: number, p: Partial<Item>) => setItems((cur) => cur.map((i) => (i.id === id ? { ...i, ...p } : i)));
   const linkLabel = (v: string) => links.find((l) => l.value === v)?.label ?? v;
@@ -37,18 +51,19 @@ export function NewsPanel({ items: first, speed: firstSpeed, links, max, maxLett
     const t = text.trim();
     if (t.length < 3) return setErr("Please type the news text.");
     if (items.length >= max) return setErr(`You can keep up to ${max} items. Delete an old one first.`);
+    if (isPast(endsAt)) return setErr("The end time must be in the future.");
     if (busy) return;
     setBusy(true);
-    const r = await run<Item>("/api/v1/admin/news", { method: "POST", body: { text: t, link: link || null, live: liveNow } });
+    const r = await run<Item>("/api/v1/admin/news", { method: "POST", body: { text: t, link: link || null, live: liveNow, endsAt: toIso(endsAt) } });
     setBusy(false);
     if (!r.ok) return setErr(r.message);
     setItems((cur) => [r.data, ...cur]);
-    setText(""); setLink(""); setErr("");
+    setText(""); setLink(""); setEndsAt(""); setErr("");
     toast(liveNow ? "News is live on the website" : "Saved as a draft");
     router.refresh();
   }
 
-  async function save(i: Item, p: { text?: string; live?: boolean }, done?: string) {
+  async function save(i: Item, p: Patch, done?: string) {
     if (busy) return;
     setBusy(true);
     const r = await run<Item>(`/api/v1/admin/news/${i.id}`, { method: "PATCH", body: p });
@@ -168,6 +183,11 @@ export function NewsPanel({ items: first, speed: firstSpeed, links, max, maxLett
                 {links.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
               </select>
             </label>
+            <label className="mb-3 block">
+              <span className={`${labelCls} mb-1.5 block`}>Stop showing on (optional, Pakistan time)</span>
+              <input type="datetime-local" value={endsAt} onChange={(e) => { setEndsAt(e.target.value); setErr(""); }} className={inputCls} />
+              <span className="mt-1 block text-xs text-[#8a8a8a]">For a sale: the item hides itself at this time. Leave empty to show it until you switch it off.</span>
+            </label>
             {err && <p role="alert" className="mb-3 text-[13px] font-medium text-[#0b0b0b]">{err}</p>}
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => add(true)} disabled={busy} className={`${btnSolidCls} flex-1`}>Publish now</button>
@@ -178,7 +198,7 @@ export function NewsPanel({ items: first, speed: firstSpeed, links, max, maxLett
             <h2 className={`${headingCls} mb-2 text-2xl`}>How it works</h2>
             <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-[#4a4a4a]">
               <li>Live items scroll in a loop at the top of every page.</li>
-              <li>Drafts and switched-off items are never shown.</li>
+              <li>Drafts, switched-off items and items past their end time are never shown.</li>
               <li>The first item is shown first. Use the arrows to change the order.</li>
               <li>Changes appear on the website within a minute.</li>
             </ul>
@@ -191,9 +211,12 @@ export function NewsPanel({ items: first, speed: firstSpeed, links, max, maxLett
 
 function NewsRow({ item, index, last, maxLetters, linkLabel, onMove, onSave, onDelete }: {
   item: Item; index: number; last: number; maxLetters: number; linkLabel: (v: string) => string;
-  onMove: (i: number, by: -1 | 1) => void; onSave: (i: Item, p: { text?: string; live?: boolean }, done?: string) => void; onDelete: (i: Item) => void;
+  onMove: (i: number, by: -1 | 1) => void; onSave: (i: Item, p: Patch, done?: string) => void; onDelete: (i: Item) => void;
 }) {
   const [text, setText] = useState(item.text);
+  const [end, setEnd] = useState(toLocal(item.endsAt));
+  const endDirty = end !== toLocal(item.endsAt);
+  const isEnded = ended(item);
   const dirty = text.trim() !== item.text && text.trim().length >= 3;
   return (
     <li className="flex gap-3 rounded-[12px] border border-[#e6e6e6] bg-[#fafafa] p-3">
@@ -203,7 +226,8 @@ function NewsRow({ item, index, last, maxLetters, linkLabel, onMove, onSave, onD
       </div>
       <div className="min-w-0 flex-1">
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[.06em] ${item.live ? "border-[#0b0b0b] bg-[#0b0b0b] text-white" : "border-[#d2d2d2] bg-white text-[#6e6e6e]"}`}>{item.live ? "Live" : "Draft"}</span>
+          <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[.06em] ${item.live ? "border-[#0b0b0b] bg-[#0b0b0b] text-white" : "border-[#d2d2d2] bg-white text-[#6e6e6e]"}`}>{isEnded ? "Ended" : item.live ? "Live" : "Draft"}</span>
+          {item.endsAt && <span className="text-xs text-[#6e6e6e]">{isEnded ? "Ended" : "Ends"} {endLabel(item.endsAt)}</span>}
           {item.link && <span className="truncate text-xs text-[#6e6e6e]">Links to {linkLabel(item.link)}</span>}
           <span className="ml-auto text-xs text-[#8a8a8a]">{text.length}/{maxLetters}</span>
         </div>
@@ -213,6 +237,13 @@ function NewsRow({ item, index, last, maxLetters, linkLabel, onMove, onSave, onD
             <input type="checkbox" role="switch" checked={item.live} onChange={(e) => onSave(item, { live: e.target.checked }, e.target.checked ? "News is live on the website" : "News switched off")} className="size-4 accent-[#0b0b0b]" />
             Show on website
           </label>
+          <label className="inline-flex items-center gap-2 text-xs font-medium">
+            Ends
+            <input type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} aria-label="Stop showing on" className="min-h-[34px] rounded-[8px] border border-[#d2d2d2] bg-white px-2 text-xs" />
+          </label>
+          {endDirty && (
+            <button type="button" disabled={isPast(end)} title={isPast(end) ? "Pick a time in the future" : undefined} onClick={() => onSave(item, { endsAt: toIso(end) }, end ? "End time saved" : "End time removed")} className={`${btnSolidCls} !min-h-[34px] !px-3 !py-1.5 !text-xs disabled:opacity-40`}>{end ? "Save end time" : "Remove end time"}</button>
+          )}
           <span className="ml-auto flex gap-2">
             {dirty && <button type="button" onClick={() => onSave(item, { text: text.trim() }, "News saved")} className={`${btnSolidCls} !min-h-[34px] !px-3 !py-1.5 !text-xs`}>Save</button>}
             <button type="button" onClick={() => onDelete(item)} className={smBtn}>Delete</button>

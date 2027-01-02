@@ -8,16 +8,16 @@ import type { SessionUser } from "./auth";
 export const NEWS_MAX_ITEMS = 8;
 export const NEWS_MAX_LETTERS = 120;
 
-export type NewsRow = { id: number; text: string; link: string | null; live: boolean };
+export type NewsRow = { id: number; text: string; link: string | null; live: boolean; endsAt: Date | null };
 
-const pick = { id: true, text: true, link: true, live: true } as const;
+const pick = { id: true, text: true, link: true, live: true, endsAt: true } as const;
 
 export async function listNews(): Promise<NewsRow[]> {
   return db().newsItem.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "desc" }], select: pick });
 }
 
 /** New items go to the top. */
-export async function addNews(input: { text: string; link: string | null; live: boolean }, user: SessionUser): Promise<NewsRow> {
+export async function addNews(input: { text: string; link: string | null; live: boolean; endsAt: Date | null }, user: SessionUser): Promise<NewsRow> {
   if ((await db().newsItem.count()) >= NEWS_MAX_ITEMS) throw err.badRequest(`You can keep up to ${NEWS_MAX_ITEMS} items. Delete an old one first.`);
   const first = await db().newsItem.findFirst({ orderBy: { sortOrder: "asc" }, select: { sortOrder: true } });
   const row = await db().newsItem.create({ data: { ...input, sortOrder: (first?.sortOrder ?? 1) - 1 }, select: pick });
@@ -26,7 +26,7 @@ export async function addNews(input: { text: string; link: string | null; live: 
   return row;
 }
 
-export async function updateNews(id: number, patch: { text?: string; link?: string | null; live?: boolean }, user: SessionUser): Promise<NewsRow> {
+export async function updateNews(id: number, patch: { text?: string; link?: string | null; live?: boolean; endsAt?: Date | null }, user: SessionUser): Promise<NewsRow> {
   if (!(await db().newsItem.findUnique({ where: { id }, select: { id: true } }))) throw err.notFound("News item not found.");
   const row = await db().newsItem.update({ where: { id }, data: patch, select: pick });
   await audit({ userId: user.id, action: "news.update", tableName: "news_items", rowId: id, after: { fields: Object.keys(patch) } });

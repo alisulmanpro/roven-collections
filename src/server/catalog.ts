@@ -114,7 +114,7 @@ const cachedSettings = unstable_cache(
 
 const cachedNews = unstable_cache(
   async () =>
-    (await db().newsItem.findMany({ where: { live: true }, orderBy: [{ sortOrder: "asc" }, { id: "desc" }], select: { id: true, text: true, link: true } })),
+    (await db().newsItem.findMany({ where: { live: true }, orderBy: [{ sortOrder: "asc" }, { id: "desc" }], select: { id: true, text: true, link: true, endsAt: true } })),
   ["catalog-news"],
   { tags: [TAG.news], revalidate: 60 },
 );
@@ -146,9 +146,18 @@ export async function getCategories(): Promise<{ id: string; name: string }[]> {
   );
 }
 
-/** Live news for the scrolling bar, in the order the admin set. Empty when nothing is live. */
+/**
+ * Live news for the scrolling bar, in the order the admin set. Empty when nothing is live.
+ * Items past their end time are dropped here, on every read, so an ended sale disappears
+ * even while the cached list is still fresh.
+ */
 export async function getLiveNews(): Promise<{ id: number; text: string; link: string | null }[]> {
-  return orFallback(() => cachedNews(), () => []);
+  const now = Date.now();
+  const rows = await orFallback(() => cachedNews(), () => []);
+  // unstable_cache stores JSON, so a date comes back as a string.
+  return rows
+    .filter((n) => !n.endsAt || new Date(n.endsAt).getTime() > now)
+    .map(({ id, text, link }) => ({ id, text, link }));
 }
 
 export async function getPublicSettings(): Promise<Record<string, string>> {

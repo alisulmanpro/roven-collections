@@ -251,6 +251,8 @@ model NewsItem {
   text      String
   link      String?
   live      Boolean  @default(true)
+  /// Optional: the item stops showing after this moment (e.g. the end of a sale).
+  endsAt    DateTime? @map("ends_at")
   sortOrder Int      @default(0) @map("sort_order")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

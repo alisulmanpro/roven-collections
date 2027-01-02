@@ -21,7 +21,7 @@ export default async function NewsPage() {
   return (
     <>
       <PageHeader title="News" subtitle="Scrolling news bar at the top of the website" />
-      <NewsPanel items={items} speed={speed?.value ?? "normal"} links={links} max={NEWS_MAX_ITEMS} maxLetters={NEWS_MAX_LETTERS} />
+      <NewsPanel items={items.map((n) => ({ ...n, endsAt: n.endsAt ? n.endsAt.toISOString() : null }))} speed={speed?.value ?? "normal"} links={links} max={NEWS_MAX_ITEMS} maxLetters={NEWS_MAX_LETTERS} />
     </>
   );
 }
