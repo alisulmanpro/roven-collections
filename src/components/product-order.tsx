@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, WhatsAppIcon } from "./icons";
 import { ProductGallery } from "./product-gallery";
@@ -32,8 +32,22 @@ const input = "rounded-lg border border-[#d1d1d1] bg-white px-3.5 py-3 text-[15p
 
 export const DEFAULT_DELIVERY_NOTE = "Delivery charge depends on your location. We will tell you on the call, and it is refundable before shipping.";
 
+type Option = { name: string; dot: string; inStock: boolean };
+
+/**
+ * The colours a customer can pick. Products with colours saved in the admin panel use those
+ * (the server only accepts those names); products without any use the starter colourways.
+ */
+function colourOptions(product: ProductDetail): Option[] {
+  if (product.colours.length > 0) return product.colours.map((c) => ({ name: c.name, dot: c.hex ?? "#b6b6b6", inStock: c.inStock }));
+  return colourways.map((w) => ({ name: w.name, dot: w.dot, inStock: true }));
+}
+
 export function ProductOrder({ product, questionLink, deliveryNote }: { product: ProductDetail; questionLink: string; deliveryNote?: string }) {
-  const [c, setC] = useState(0);
+  const options = colourOptions(product);
+  const anyInStock = options.some((o) => o.inStock);
+  const [c, setC] = useState(() => Math.max(0, options.findIndex((o) => o.inStock)));
+  const [toast, setToast] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [qty, setQty] = useState(1);
   const [state, setState] = useState<OrderState>(initial);
@@ -61,6 +75,7 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setState({ status: "success", orderNo: data.orderNo });
+        setToast(data.orderNo ? `Order ${data.orderNo} received. We will call you to confirm.` : "Order received. We will call you to confirm.");
       } else if (res.status === 400 && Array.isArray(data?.error?.details)) {
         const errors: Record<string, string> = {};
         for (const d of data.error.details as { path: string; message: string }[]) errors[d.path || "form"] ??= d.message;
@@ -76,7 +91,14 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
       setPending(false);
     }
   }
-  const cur = colourways[c];
+  const cur = options[c] ?? options[0];
+
+  // The toast hides itself after a few seconds.
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(t);
+  }, [toast]);
   const off = product.price !== null && product.oldPrice && product.oldPrice > product.price ? Math.round((1 - product.price / product.oldPrice) * 100) : 0;
   const blurb = product.description?.trim() || `${product.kind}. Delivered to your door with cash on delivery across Pakistan.`;
   const err = state.errors ?? {};
@@ -130,9 +152,9 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
         <div>
           <div className="text-sm font-semibold">Dial &amp; strap &mdash; <span className="text-steel">{cur.name}</span></div>
           <div className="mt-3 flex flex-wrap gap-2.5">
-            {colourways.map((w, k) => (
-              <button key={w.name} type="button" onClick={() => setC(k)} aria-pressed={k === c} className={`flex cursor-pointer items-center gap-2.5 rounded-lg border-[1.5px] px-4 py-2.5 text-[13px] font-medium transition ${k === c ? "border-ink bg-ink text-paper" : "border-[#d1d1d1] bg-white hover:border-ink"}`}>
-                <span className="block h-3.5 w-3.5 rounded-full border border-black/30" style={{ background: w.dot }} />{w.name}
+            {options.map((w, k) => (
+              <button key={w.name} type="button" disabled={!w.inStock} onClick={() => setC(k)} aria-pressed={k === c} className={`flex cursor-pointer items-center gap-2.5 rounded-lg border-[1.5px] px-4 py-2.5 text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45 ${k === c ? "border-ink bg-ink text-paper" : "border-[#d1d1d1] bg-white hover:border-ink"}`}>
+                <span className="block h-3.5 w-3.5 rounded-full border border-black/30" style={{ background: w.dot }} />{w.name}{!w.inStock && <span className="text-[11px] text-mute">· sold out</span>}
               </button>
             ))}
           </div>
@@ -170,7 +192,8 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
 
             {state.status === "error" && state.message && <p role="alert" className="text-sm font-medium text-[#4f4f4f]">{state.message}</p>}
 
-            <button type="submit" disabled={pending} className="mt-1.5 flex cursor-pointer items-center justify-center gap-3 rounded-lg bg-ink px-5 py-4 text-sm font-semibold text-paper transition-all duration-300 hover:-translate-y-0.5 hover:bg-silver hover:text-ink disabled:cursor-wait disabled:opacity-60">
+            {!anyInStock && <p role="alert" className="text-sm font-medium text-[#4f4f4f]">This watch is sold out right now. Ask us on WhatsApp when it is back.</p>}
+            <button type="submit" disabled={pending || !anyInStock} className="mt-1.5 flex cursor-pointer items-center justify-center gap-3 rounded-lg bg-ink px-5 py-4 text-sm font-semibold text-paper transition-all duration-300 hover:-translate-y-0.5 hover:bg-silver hover:text-ink disabled:cursor-wait disabled:opacity-60">
               {pending ? "Sending..." : <>Place order &middot; Cash on delivery <ArrowUpRight size={16} /></>}
             </button>
             <p className="text-[13px] leading-6 text-mute">No payment now. We call or message you to confirm, then deliver. You pay the rider when it arrives.</p>
@@ -182,6 +205,14 @@ export function ProductOrder({ product, questionLink, deliveryNote }: { product:
         </a>
         <div className="mt-4 flex items-center gap-2.5 text-sm text-mute"><span className="text-steel"><Check size={20} /></span>Cash on delivery across Pakistan</div>
       </div>
+
+      {toast && (
+        <div role="status" aria-live="polite" className="fade-in fixed inset-x-4 bottom-24 z-[70] mx-auto flex max-w-[420px] items-center gap-3 rounded-xl bg-ink px-4 py-3.5 text-sm font-medium text-paper shadow-[0_18px_40px_-12px_rgba(0,0,0,.55)] sm:bottom-8">
+          <span className="text-silver"><Check size={20} /></span>
+          <span className="flex-1">{toast}</span>
+          <button type="button" onClick={() => setToast(null)} aria-label="Close" className="cursor-pointer px-1 text-lg leading-none text-silver">×</button>
+        </div>
+      )}
     </div>
   );
 }

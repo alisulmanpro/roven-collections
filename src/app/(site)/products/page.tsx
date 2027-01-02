@@ -60,19 +60,21 @@ export default async function ProductsPage({ searchParams }: Props) {
     return qs ? `/products?${qs}` : "/products";
   };
 
-  const chip = (on: boolean) => `rounded-full border px-[18px] py-2.5 text-xs font-semibold tracking-[.14em] uppercase transition ${on ? "border-ink bg-ink text-white" : "border-[#d1d1d1] bg-white hover:border-ink"}`;
+  const chip = (on: boolean) => `shrink-0 snap-start whitespace-nowrap rounded-full border px-4 py-2 text-[11px] font-semibold tracking-[.12em] uppercase transition sm:px-[18px] sm:py-2.5 sm:text-xs ${on ? "border-ink bg-ink text-white" : "border-[#d1d1d1] bg-white hover:border-ink"}`;
+  // On phones each chip group is one row that scrolls sideways; on wider screens it wraps.
+  const chipRow = "no-scrollbar -mx-5 flex snap-x gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0";
 
   return (
     <div className="mx-auto max-w-[1280px] px-6 py-12 sm:px-10">
       <nav aria-label="Breadcrumb" className="flex gap-2.5 text-[13px] text-[#848484]"><Link className="nl" href="/">Home</Link>/<span className="text-umber">{q ? "Search" : categoryTitle(category)}</span></nav>
       <h1 className="mt-5 font-display text-6xl leading-[.95] font-bold uppercase sm:text-[84px]">{q ? <>Search: <span className="font-serif font-normal text-steel normal-case italic">{q}</span></> : categoryTitle(category)}</h1>
 
-      <div className="mt-7 flex flex-wrap items-center gap-x-9 gap-y-5 rounded-lg border border-line bg-white px-5 py-[18px]">
-        <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2">
+      <div className="mt-7 flex flex-wrap items-center gap-x-9 gap-y-4 overflow-hidden rounded-lg border border-line bg-white px-5 py-[18px]">
+        <div role="group" aria-label="Filter by category" className={`${chipRow} w-full sm:w-auto`}>
           <Link href={href({ category: null })} aria-current={!category} className={chip(!category)}>All</Link>
           {categories.map((c) => <Link key={c.id} href={href({ category: c.id })} aria-current={category === c.id} className={chip(category === c.id)}>{c.name}</Link>)}
         </div>
-        <div role="group" aria-label="Sort" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Sort" className={`${chipRow} w-full sm:w-auto`}>
           {SORTS.map((s) => <Link key={s.id} href={href({ sort: s.id })} aria-current={sort === s.id} className={chip(sort === s.id)}>{s.label}</Link>)}
         </div>
         <PriceFilter value={maxPrice ?? null} category={category} q={q} sort={sort} />
