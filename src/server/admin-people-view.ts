@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { privacy } from "./admin-orders";
 import type { SessionUser } from "./auth";
-import { ALERT_KEYS, parseAlertNumbers, whatsappConfigured } from "./notify/whatsapp";
+import { ALERT_KEYS, parseAlertNumbers, webhookConfig, whatsappConfigured } from "./notify/whatsapp";
 
 export type CustomerRow = {
   id: number;
@@ -47,6 +47,6 @@ export async function getSettingsView() {
     announcement: get("announcement"),
     deliveryNote: get("delivery_note"),
     categories: cats.map((c) => ({ id: c.id, name: c.name, slug: c.slug, products: c._count.products })),
-    alerts: { on: get(ALERT_KEYS.on) === "on", numbers: parseAlertNumbers(get(ALERT_KEYS.numbers)), configured: whatsappConfigured() },
+    alerts: { on: get(ALERT_KEYS.on) === "on", numbers: parseAlertNumbers(get(ALERT_KEYS.numbers)), configured: whatsappConfigured(), webhook: webhookConfig() !== null },
   };
 }

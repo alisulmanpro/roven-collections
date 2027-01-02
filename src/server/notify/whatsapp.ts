@@ -16,6 +16,12 @@ import { orderNo } from "../orders";
  *                                   the last 24 hours.
  * - ROVEN_WHATSAPP_TEMPLATE_LANG    optional, default "en"
  *
+ * Optional webhook (free plain-text alerts that never get lost), see `/api/v1/whatsapp/webhook`:
+ * - ROVEN_WHATSAPP_VERIFY_TOKEN     any long random text, typed the same in the Meta app's webhook settings
+ * - ROVEN_WHATSAPP_APP_SECRET       the Meta app's App secret, used to check that a webhook call is really from Meta
+ * With both set and no template, an alert only goes out while the number's 24-hour window is open.
+ * Otherwise it is held, and sent as soon as that number messages the shop again (for example "orders").
+ *
  * Who gets alerts and whether they are on is set in Admin → Settings → Order alerts
  * (settings `order_alerts` = "on" | "off" and `order_alert_numbers` = 923XXXXXXXXX, comma separated).
  * The message never carries the customer's phone number or address; the team opens the order in the admin panel.
@@ -37,6 +43,36 @@ function config(): Config | null {
 
 /** True when the keys are set. Says nothing about whether alerts are switched on. */
 export const whatsappConfigured = (): boolean => config() !== null;
+
+export type WebhookConfig = { verifyToken: string; appSecret: string };
+
+/** Webhook keys, or null when the webhook is not set up. */
+export function webhookConfig(): WebhookConfig | null {
+  const verifyToken = process.env.ROVEN_WHATSAPP_VERIFY_TOKEN?.trim();
+  const appSecret = process.env.ROVEN_WHATSAPP_APP_SECRET?.trim();
+  if (!verifyToken || verifyToken.length < 16 || !appSecret) return null;
+  return { verifyToken, appSecret };
+}
+
+/** WhatsApp allows plain text for 24 hours after the person's last message; keep a safety margin. */
+const WINDOW_MS = 23.5 * 60 * 60 * 1000;
+const MAX_HELD_PER_NUMBER = 50;
+const HELD_SENT_AT_ONCE = 10;
+
+/** Plain-text alerts wait for an open window only when the webhook tells us when windows open. */
+const holdsAlerts = (cfg: Config): boolean => !cfg.template && webhookConfig() !== null;
+
+async function windowOpen(number: string): Promise<boolean> {
+  const c = await db().whatsappContact.findUnique({ where: { number } });
+  return !!c && Date.now() - c.lastInboundAt.getTime() < WINDOW_MS;
+}
+
+async function hold(to: string, body: string): Promise<void> {
+  await db().whatsappQueued.create({ data: { to, body } });
+  // Keep the queue small: only the newest alerts per number; the rest stay in Admin → Orders.
+  const old = await db().whatsappQueued.findMany({ where: { to }, orderBy: { createdAt: "desc" }, skip: MAX_HELD_PER_NUMBER, select: { id: true } });
+  if (old.length) await db().whatsappQueued.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });
+}
 
 /** Accepts "0300 1234567, +92 321 ..." and gives back valid 923XXXXXXXXX numbers, at most 5, no repeats. */
 export function parseAlertNumbers(text: string): string[] {
@@ -72,8 +108,7 @@ export function alertText(l: AlertLines, orderId: number): string {
 }
 
 async function sendOne(cfg: Config, to: string, l: AlertLines, orderId: number): Promise<boolean> {
-  const payload = cfg.template
-    ? {
+  return cfg.template ? post(cfg, {
         messaging_product: "whatsapp",
         to,
         type: "template",
@@ -82,9 +117,13 @@ async function sendOne(cfg: Config, to: string, l: AlertLines, orderId: number):
           language: { code: cfg.lang },
           components: [{ type: "body", parameters: [l.orderNo, l.items, l.city, l.total].map((text) => ({ type: "text", text })) }],
         },
-      }
-    : { messaging_product: "whatsapp", to, type: "text", text: { body: alertText(l, orderId), preview_url: false } };
+      }) : sendText(cfg, to, alertText(l, orderId));
+}
 
+const sendText = (cfg: Config, to: string, body: string) =>
+  post(cfg, { messaging_product: "whatsapp", to, type: "text", text: { body: body.slice(0, 4000), preview_url: false } });
+
+async function post(cfg: Config, payload: object): Promise<boolean> {
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const res = await fetch(`${GRAPH}/${cfg.phoneNumberId}/messages`, {
@@ -129,6 +168,14 @@ export async function notifyNewOrder(orderId: number): Promise<void> {
     });
     if (!order || order.isTest) return;
     const lines = alertLines(order);
+    if (holdsAlerts(cfg)) {
+      const body = alertText(lines, order.id);
+      await Promise.all(numbers.map(async (n) => {
+        if ((await windowOpen(n)) && (await sendText(cfg, n, body))) return;
+        await hold(n, body);
+      }));
+      return;
+    }
     const results = await Promise.all(numbers.map((n) => sendOne(cfg, n, lines, order.id)));
     const failed = results.filter((ok) => !ok).length;
     if (failed) console.error(`[whatsapp] ${failed} of ${numbers.length} alerts for ${lines.orderNo} were not sent`);
@@ -137,12 +184,55 @@ export async function notifyNewOrder(orderId: number): Promise<void> {
   }
 }
 
-/** Admin "Send test message": a sample alert to the saved numbers. */
-export async function sendTestAlert(): Promise<{ configured: boolean; sent: number; total: number }> {
+/**
+ * Admin "Send test message": a sample alert to the saved numbers. With the webhook on, a number
+ * whose 24-hour window is closed is counted as `waiting` (nothing is held for a test).
+ */
+export async function sendTestAlert(): Promise<{ configured: boolean; sent: number; total: number; waiting: number }> {
   const cfg = config();
-  if (!cfg) return { configured: false, sent: 0, total: 0 };
+  if (!cfg) return { configured: false, sent: 0, total: 0, waiting: 0 };
   const { numbers } = await alertSettings();
   const lines: AlertLines = { orderNo: "RC-TEST", items: "1 × Test watch (Black)", city: "Lahore", total: formatPrice(0) };
-  const results = await Promise.all(numbers.map((n) => sendOne(cfg, n, lines, 0)));
-  return { configured: true, sent: results.filter(Boolean).length, total: numbers.length };
+  const holds = holdsAlerts(cfg);
+  let sent = 0, waiting = 0;
+  await Promise.all(numbers.map(async (n) => {
+    if (holds && !(await windowOpen(n))) return void waiting++;
+    if (await sendOne(cfg, n, lines, 0)) sent++;
+  }));
+  return { configured: true, sent, total: numbers.length, waiting };
+}
+
+/**
+ * A message reached the shop's number (from the webhook). For an alert number: note that its
+ * 24-hour window is open and send what was held. Other people's messages are ignored here; the
+ * team answers them in WhatsApp as usual.
+ */
+export async function handleInbound(from: string, text: string): Promise<void> {
+  try {
+    const cfg = config();
+    if (!cfg || !/^\d{8,15}$/.test(from)) return;
+    const { numbers } = await alertSettings();
+    if (!numbers.includes(from)) return;
+    const now = new Date();
+    await db().whatsappContact.upsert({ where: { number: from }, update: { lastInboundAt: now }, create: { number: from, lastInboundAt: now } });
+
+    const held = await db().whatsappQueued.findMany({ where: { to: from }, orderBy: { createdAt: "asc" } });
+    if (held.length === 0) {
+      if (/^\s*(orders?|status)\s*$/i.test(text)) await sendText(cfg, from, "No held order alerts right now. New orders will come here as they arrive.");
+      return;
+    }
+    const sentIds: number[] = [];
+    for (const h of held.slice(0, HELD_SENT_AT_ONCE)) {
+      if (!(await sendText(cfg, from, h.body))) break;
+      sentIds.push(h.id);
+    }
+    const rest = held.length - HELD_SENT_AT_ONCE;
+    if (sentIds.length === HELD_SENT_AT_ONCE && rest > 0) {
+      await sendText(cfg, from, `${rest} more new order${rest === 1 ? "" : "s"} while you were away. Open ${siteConfig.url}/admin/orders to see them all.`);
+      sentIds.push(...held.slice(HELD_SENT_AT_ONCE).map((h) => h.id));
+    }
+    if (sentIds.length) await db().whatsappQueued.deleteMany({ where: { id: { in: sentIds } } });
+  } catch (e) {
+    console.error("[whatsapp] inbound skipped", e instanceof Error ? e.name : "unknown");
+  }
 }

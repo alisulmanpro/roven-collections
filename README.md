@@ -77,6 +77,14 @@ Off until these are set in Vercel (never in the repo). Then switch alerts on and
 - `ROVEN_WHATSAPP_TEMPLATE` (optional): approved template with 4 body values: order number, items, city, total. Without it, WhatsApp only delivers to numbers that messaged the shop in the last 24 hours.
 - `ROVEN_WHATSAPP_TEMPLATE_LANG` (optional, default `en`)
 
+Free plain-text alerts (no template) with the webhook, so no alert is lost outside the 24-hour window:
+
+- `ROVEN_WHATSAPP_VERIFY_TOKEN`: any random text of 16+ characters; type the same text in the Meta app under WhatsApp → Configuration → Webhook
+- `ROVEN_WHATSAPP_APP_SECRET`: Meta app → App settings → Basic → App secret
+- Webhook URL: `https://rovencollection.com/api/v1/whatsapp/webhook`, subscribe to the `messages` field
+
+An alert number's window opens each time it messages the shop's number. Alerts that arrive while it is closed are held (newest 50 per number) and sent with that number's next message, e.g. "orders".
+
 ## Admin panels
 
 - **SEO** (admin, seo): product search titles and descriptions with a Google preview, home and All watches page text, Google Search Console code.
