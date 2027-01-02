@@ -25,12 +25,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProduct(slug);
   if (!product) return {};
-  const description = `${product.name} by Roven Collection. ${product.kind}. ${formatPrice(product.price)}. Cash on delivery across Pakistan.`;
+  const description =
+    product.seoDescription ?? `${product.name} by Roven Collection. ${product.kind}. ${formatPrice(product.price)}. Cash on delivery across Pakistan.`;
+  // An SEO title from the admin panel is used as written (no " | Roven Collection" added twice).
+  const shareTitle = product.seoTitle ?? `${product.name} | Roven Collection`;
+  // No product photo yet: share the site's default picture (src/app/opengraph-image.tsx).
+  const shareImage = product.image ?? "/opengraph-image";
   return {
-    title: product.name,
+    title: product.seoTitle ? { absolute: product.seoTitle } : product.name,
     description,
     alternates: { canonical: `/products/${product.id}` },
-    openGraph: { type: "website", title: `${product.name} | Roven Collection`, description, url: `/products/${product.id}` },
+    openGraph: {
+      type: "website",
+      title: shareTitle,
+      description,
+      url: `/products/${product.id}`,
+      images: [{ url: shareImage, alt: product.image ? `${product.name} watch` : "Roven Collection" }],
+    },
+    twitter: { card: "summary_large_image", title: shareTitle, description, images: [shareImage] },
   };
 }
 
@@ -54,8 +66,9 @@ export default async function ProductPage({ params }: Props) {
         "@context": "https://schema.org",
         "@type": "Product",
         name: product.name,
-        description: `${product.name} watch. ${product.kind}.`,
+        description: product.seoDescription ?? product.description ?? `${product.name} watch. ${product.kind}.`,
         sku: product.id,
+        ...(product.images.length > 0 && { image: product.images.map((im) => new URL(im.url, siteConfig.url).toString()) }),
         brand: { "@type": "Brand", name: siteConfig.name },
         ...(product.price !== null && {
           offers: {
@@ -63,13 +76,22 @@ export default async function ProductPage({ params }: Props) {
             url: `${siteConfig.url}/products/${product.id}`,
             priceCurrency: "PKR",
             price: product.price,
-            availability: "https://schema.org/InStock",
+            availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
             itemCondition: "https://schema.org/NewCondition",
           },
         }),
       }} />
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${siteConfig.url}/` },
+          { "@type": "ListItem", position: 2, name: "All watches", item: `${siteConfig.url}/products` },
+          { "@type": "ListItem", position: 3, name: product.name, item: `${siteConfig.url}/products/${product.id}` },
+        ],
+      }} />
       <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2.5 text-[13px] text-[#848484]">
-        <Link className="nl" href="/">Home</Link>/<Link className="nl" href="/products">All watches</Link>/<span className="text-umber">{product.name}</span>
+        <Link className="nl" href="/">Home</Link><span aria-hidden="true">/</span><Link className="nl" href="/products">All watches</Link><span aria-hidden="true">/</span><span aria-current="page" className="text-umber">{product.name}</span>
       </nav>
 
       <ProductOrder product={product} questionLink={productQuestionLink(product.name)} deliveryNote={(await getPublicSettings()).delivery_note} />

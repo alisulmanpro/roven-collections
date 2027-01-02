@@ -19,8 +19,8 @@ export function ProductCard({ product, index = 0, priority = false }: { product:
           {splitTags(product.tag).map((t) => <span key={t} className="rounded-full bg-ink px-2 py-1 text-[9px] font-bold tracking-[.14em] text-white uppercase sm:px-3 sm:py-1.5 sm:text-[10px] sm:tracking-[.2em]">{t}</span>)}
         </div>
         {off > 0 && (
-          <span className="absolute top-2.5 right-2.5 z-10 flex size-[42px] sm:top-3.5 sm:right-3.5 sm:size-[54px] flex-col items-center justify-center rounded-full bg-ink font-display leading-none font-bold text-white ring-[1.5px] ring-silver" aria-label={`${off} percent off`}>
-            <span className="text-[16px] sm:text-[22px]">{off}%</span><span className="text-[8px] tracking-[.2em] sm:text-[10px]">OFF</span>
+          <span className="absolute top-2.5 right-2.5 z-10 flex size-[42px] sm:top-3.5 sm:right-3.5 sm:size-[54px] flex-col items-center justify-center rounded-full bg-ink font-display leading-none font-bold text-white ring-[1.5px] ring-silver" role="img" aria-label={`${off} percent off`}>
+            <span aria-hidden="true" className="text-[16px] sm:text-[22px]">{off}%</span><span aria-hidden="true" className="text-[8px] tracking-[.2em] sm:text-[10px]">OFF</span>
           </span>
         )}
         <ProductImage product={product} priority={priority} drawingWidth={170} />
